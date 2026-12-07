@@ -1,0 +1,52 @@
+:root {
+  color-scheme: dark;
+
+  --cc-bg: #060b1a;
+  --cc-bg-alt: #080e20;
+  --cc-bg-elevated: #0b1324;
+  --cc-panel: #0f1729;
+  --cc-panel-solid: #0c1526;
+  --cc-panel-border: rgba(255, 255, 255, 0.08);
+  --cc-panel-border-strong: rgba(255, 255, 255, 0.14);
+
+  --cc-input-bg: #1b2436;
+  --cc-input-border: rgba(255, 255, 255, 0.12);
+  --cc-input-border-focus: #4c8dff;
+
+  --cc-text: #f4f6fb;
+  --cc-text-muted: #97a3ba;
+  --cc-text-faint: #66738c;
+
+  --cc-primary: #2e63eb;
+  --cc-primary-hover: #3f71f0;
+  --cc-primary-active: #1e46b8;
+  --cc-primary-contrast: #ffffff;
+
+  --cc-success: #16a673;
+  --cc-success-bg: rgba(22, 166, 115, 0.12);
+  --cc-success-border: rgba(22, 166, 115, 0.35);
+
+  --cc-danger: #ef4444;
+  --cc-danger-bg: rgba(239, 68, 68, 0.12);
+  --cc-danger-border: rgba(239, 68, 68, 0.35);
+
+  --cc-warning: #f5a524;
+
+  --cc-buy: #2e63eb;
+  --cc-sell: #16a673;
+  --cc-rent: #7c5cfc;
+  --cc-exchange: #f0883e;
+
+  --cc-radius-sm: 8px;
+  --cc-radius-md: 14px;
+  --cc-radius-lg: 22px;
+  --cc-radius-pill: 999px;
+
+  --cc-shadow-panel: 0 24px 70px rgba(0, 0, 0, 0.5);
+  --cc-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
+
+  --cc-font: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --cc-container: 1180px;
+
+  --cc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}

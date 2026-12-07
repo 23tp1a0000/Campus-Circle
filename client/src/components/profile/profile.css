@@ -1,0 +1,803 @@
+/* ============================================================
+   Profile feature styles.
+   The app shell is dark-navy end to end (see appShell.css /
+   tokens.css) — the Profile page stays in that same dark surface
+   (unlike Dashboard, which opts into a light card surface), which
+   matches the reference screenshots: dark sidebar, dark content
+   canvas, soft dark-slate cards with restrained accent colors.
+   ============================================================ */
+
+.cc-profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(100%, 570px);
+  margin-inline: auto;
+}
+
+.cc-verification-page {
+  width: min(100%, 700px);
+}
+
+.cc-verification-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cc-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cc-verification-back:hover {
+  color: var(--cc-text);
+}
+
+.cc-verification-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-verification-heading .cc-page-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--cc-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cc-verification-heading h1,
+.cc-verification-heading p:last-child {
+  margin: 0;
+}
+
+.cc-verification-heading h1 {
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+.cc-verification-heading p:last-child {
+  color: var(--cc-text-muted);
+}
+
+.cc-verification-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--cc-panel-border);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-panel);
+}
+
+.cc-verification-status.verified {
+  border-color: var(--cc-success-border);
+  background: linear-gradient(110deg, var(--cc-ok-bg), var(--cc-panel));
+}
+
+.cc-verification-status.pending {
+  border-color: var(--cc-warn-border);
+}
+
+.cc-verification-status-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--cc-hover);
+  color: var(--cc-primary);
+}
+
+.cc-verification-status.verified .cc-verification-status-icon {
+  color: var(--cc-ok-ink);
+  background: var(--cc-ok-bg);
+}
+
+.cc-verification-status-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cc-verification-status-title h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cc-verification-status-title .cc-verify-badge {
+  padding: 3px 8px;
+  font-size: 0.62rem;
+}
+
+.cc-verification-status p {
+  margin: 5px 0 0;
+  color: var(--cc-text-muted);
+  font-size: 0.85rem;
+}
+
+.cc-verification-credentials h2,
+.cc-verification-photos h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  text-transform: uppercase;
+}
+
+.cc-verification-credentials .cc-credentials-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cc-verification-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cc-id-upload-field {
+  min-width: 0;
+}
+
+.cc-id-upload-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--cc-text-muted);
+  font-size: 0.82rem;
+}
+
+.cc-id-upload-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--cc-panel-border-strong);
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-panel-solid);
+  cursor: pointer;
+}
+
+.cc-id-upload-card:focus-within {
+  outline: 2px solid var(--cc-primary);
+  outline-offset: 2px;
+}
+
+.cc-id-upload-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cc-id-upload-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--cc-text-faint);
+  font-size: 0.85rem;
+}
+
+.cc-id-upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.cc-verification-success {
+  margin: 0;
+  color: var(--cc-ok-ink);
+  font-size: 0.85rem;
+}
+
+.cc-verification-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--cc-radius-md);
+  background: linear-gradient(100deg, #09b8d2, var(--cc-primary));
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cc-verification-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------------- Identity hero card ---------------- */
+
+.cc-profile-hero {
+  background: linear-gradient(180deg, var(--cc-panel) 0%, var(--cc-panel-solid) 100%);
+  border: 1px solid var(--cc-panel-border);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-panel);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cc-profile-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cc-profile-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cc-profile-identity-text {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.cc-profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cc-profile-name-row h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cc-profile-line {
+  margin: 6px 0 0;
+  color: var(--cc-text-muted);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-profile-line-strong {
+  color: var(--cc-text);
+  font-weight: 600;
+}
+
+/* Verified / Pending / Rejected badge, reused in the hero and the
+   verification card. */
+.cc-verify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--cc-radius-pill);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cc-verify-badge.verified {
+  background: var(--cc-success-bg);
+  border: 1px solid var(--cc-success-border);
+  color: var(--cc-ok-ink);
+}
+
+.cc-verify-badge.pending {
+  background: var(--cc-warn-bg);
+  border: 1px solid var(--cc-warn-border);
+  color: var(--cc-warn-ink);
+}
+
+.cc-verify-badge.rejected,
+.cc-verify-badge.not_verified {
+  background: var(--cc-danger-bg);
+  border: 1px solid var(--cc-danger-border);
+  color: var(--cc-bad-ink);
+}
+
+/* ---------------- Avatar + uploader ---------------- */
+
+.cc-avatar-uploader {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.cc-avatar-xl {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--cc-primary), var(--cc-rent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #fff;
+  overflow: hidden;
+  border: 3px solid var(--cc-panel-border-strong);
+}
+
+.cc-avatar-xl img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cc-avatar-uploader-btn {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cc-primary);
+  color: #fff;
+  border: 2px solid var(--cc-panel);
+  cursor: pointer;
+  transition: background-color 0.2s var(--cc-ease), transform 0.2s var(--cc-ease);
+}
+
+.cc-avatar-uploader-btn:hover {
+  background: var(--cc-primary-hover);
+  transform: translateY(-1px);
+}
+
+.cc-avatar-uploader-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.cc-avatar-uploader input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cc-avatar-uploader-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--cc-primary);
+  animation: cc-spin 0.8s linear infinite;
+}
+
+.cc-avatar-menu {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.cc-avatar-menu button {
+  border: none;
+  background: none;
+  color: var(--cc-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.cc-avatar-menu button.cc-danger-link {
+  color: var(--cc-bad-ink);
+}
+
+.cc-avatar-menu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------------- Stat row ---------------- */
+
+.cc-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cc-profile-stat-tile {
+  background: var(--cc-hover);
+  border: 1px solid var(--cc-panel-border);
+  border-radius: var(--cc-radius-md);
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.cc-profile-stat-tile strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.cc-profile-stat-tile strong.cc-stat-rating {
+  color: var(--cc-warning);
+}
+
+.cc-profile-stat-tile span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--cc-text-faint);
+}
+
+/* ---------------- Generic section card ---------------- */
+
+.cc-profile-section {
+  background: var(--cc-panel);
+  border: 1px solid var(--cc-panel-border);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-card);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cc-profile-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cc-profile-section-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cc-profile-section-head p {
+  margin: 4px 0 0;
+  color: var(--cc-text-muted);
+  font-size: 0.86rem;
+}
+
+/* ---------------- Verification portal trigger ---------------- */
+
+.cc-verify-trigger {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(135deg, var(--cc-brand-tint), var(--cc-ok-bg));
+  border: 1px solid var(--cc-brand-tint-strong);
+  border-radius: var(--cc-radius-lg);
+  padding: 18px 20px;
+  color: var(--cc-text);
+  cursor: pointer;
+  transition: transform 0.2s var(--cc-ease), border-color 0.2s var(--cc-ease);
+}
+
+.cc-verify-trigger:hover {
+  transform: translateY(-2px);
+  border-color: var(--cc-brand-tint-strong);
+}
+
+.cc-verify-trigger-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--cc-brand-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cc-brand-ink);
+  flex-shrink: 0;
+}
+
+.cc-verify-trigger-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-verify-trigger-text strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+.cc-verify-trigger-text span {
+  display: block;
+  margin-top: 3px;
+  color: var(--cc-text-muted);
+  font-size: 0.84rem;
+}
+
+.cc-verify-trigger-chevron {
+  color: var(--cc-text-faint);
+  flex-shrink: 0;
+  transition: transform 0.2s var(--cc-ease);
+}
+
+.cc-verify-trigger[aria-expanded='true'] .cc-verify-trigger-chevron {
+  transform: rotate(90deg);
+}
+
+/* ---------------- Credentials grid ---------------- */
+
+.cc-credentials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.cc-credential-tile {
+  background: var(--cc-panel-solid);
+  border: 1px solid var(--cc-panel-border);
+  border-radius: var(--cc-radius-md);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.cc-credential-tile span {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cc-text-faint);
+  margin-bottom: 4px;
+}
+
+.cc-credential-tile strong {
+  display: block;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-id-photo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cc-id-photo-frame {
+  border-radius: 14px;
+  border: 1px solid var(--cc-panel-border);
+  background: var(--cc-panel-solid);
+  overflow: hidden;
+  max-width: 320px;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cc-id-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cc-id-photo-frame.cc-id-photo-empty {
+  color: var(--cc-text-faint);
+  font-size: 0.85rem;
+  padding: 20px;
+  text-align: center;
+}
+
+/* ---------------- Quick actions list ---------------- */
+
+.cc-profile-actions-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-profile-action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--cc-panel-border);
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  color: var(--cc-text);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.cc-profile-action-row:last-child {
+  border-bottom: none;
+}
+
+.cc-profile-action-row:hover {
+  color: var(--cc-primary);
+}
+
+.cc-profile-action-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--cc-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cc-text-muted);
+  flex-shrink: 0;
+}
+
+.cc-profile-action-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-profile-action-text strong {
+  display: block;
+  font-weight: 700;
+}
+
+.cc-profile-action-text span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--cc-text-muted);
+  margin-top: 2px;
+}
+
+.cc-profile-action-row.cc-danger {
+  color: var(--cc-bad-ink);
+}
+
+.cc-profile-action-row.cc-danger .cc-profile-action-icon {
+  color: var(--cc-bad-ink);
+  background: var(--cc-danger-bg);
+}
+
+/* ---------------- Form ---------------- */
+
+.cc-profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.cc-field-hint {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--cc-text-faint);
+}
+
+.cc-field-error {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--cc-bad-ink);
+}
+
+.cc-input.cc-input-error,
+.cc-select.cc-input-error,
+.cc-textarea.cc-input-error {
+  border-color: var(--cc-bad-border);
+}
+
+.cc-input.cc-input-locked {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.cc-char-count {
+  align-self: flex-end;
+  font-size: 0.76rem;
+  color: var(--cc-text-faint);
+}
+
+.cc-profile-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cc-dash-btn-ghost {
+  border: 1px solid var(--cc-panel-border-strong);
+  background: none;
+  color: var(--cc-text-muted);
+  border-radius: var(--cc-radius-md);
+  padding: 11px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cc-dash-btn-ghost:hover {
+  color: var(--cc-text);
+  border-color: var(--cc-text-muted);
+}
+
+.cc-dash-btn-primary:disabled,
+.cc-dash-btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+/* ---------------- Skeleton ---------------- */
+
+.cc-profile-skeleton-block {
+  border-radius: var(--cc-radius-lg);
+  background: linear-gradient(
+    100deg,
+    var(--cc-panel) 30%,
+    var(--cc-hover) 50%,
+    var(--cc-panel) 70%
+  );
+  background-size: 200% 100%;
+  animation: cc-skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes cc-skeleton-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ---------------- Responsive ---------------- */
+
+@media (max-width: 640px) {
+  .cc-profile-hero {
+    padding: 20px;
+  }
+
+  .cc-profile-identity {
+    width: 100%;
+  }
+
+  .cc-profile-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cc-profile-stat-tile {
+    padding: 10px 8px;
+  }
+
+  .cc-profile-section {
+    padding: 18px;
+  }
+
+  .cc-id-photo-frame {
+    max-width: 100%;
+  }
+
+  .cc-verification-heading h1 {
+    font-size: 1.45rem;
+  }
+
+  .cc-verification-status {
+    padding: 16px;
+  }
+
+  .cc-verification-credentials .cc-credentials-grid,
+  .cc-verification-photo-grid {
+    grid-template-columns: 1fr;
+  }
+}

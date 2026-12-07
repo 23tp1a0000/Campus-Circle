@@ -1,0 +1,120 @@
+/* Light premium theme for the authenticated shell (.cc-sh) and the guest shell
+   (.cc-guest-shell). It only redefines tokens inside that scope — the public pages
+   (landing, login, signup, OTP, forgot password, info pages) keep the :root tokens
+   from tokens.css / app-ui.css and are not affected.
+
+   `body.cc-body-light` is toggled by MainLayout so portals (dialogs, toasts) that
+   render directly under <body> pick the same tokens. */
+.cc-theme-light,
+body.cc-body-light {
+  color-scheme: light;
+
+  /* surfaces */
+  --cc-canvas: #ffffff;               /* single token: flip to #F8F9FC for an off-white page */
+  --cc-bg: var(--cc-canvas);
+  --cc-bg-alt: #f6f7fb;
+  --cc-bg-elevated: #ffffff;
+  --cc-panel: #ffffff;
+  --cc-panel-solid: #ffffff;
+  --cc-surface: #ffffff;
+  --cc-surface-solid: #ffffff;
+  --cc-inset: #f6f7fb;
+  --cc-hover: #f1f3f9;
+  --cc-media-bg: #eef0f7;
+  --cc-on-media: rgba(255, 255, 255, 0.88);
+
+  /* lines */
+  --cc-border: #eceef5;
+  --cc-border-strong: #dde1ec;
+  --cc-glass: var(--cc-surface);
+  --cc-glass-border: var(--cc-border);
+  --cc-panel-border: var(--cc-border);
+  --cc-panel-border-strong: var(--cc-border-strong);
+
+  /* text (faint is #6A7488 rather than #8A94A7 so small text keeps 4.5:1 on white) */
+  --cc-text: #0f172a;
+  --cc-text-muted: #586377;
+  --cc-text-faint: #6a7488;
+
+  /* inputs */
+  --cc-input-bg: #f6f7fb;
+  --cc-input-border: #e3e6f0;
+  --cc-input-border-focus: #6b4aea;
+
+  /* brand: same violet-blue identity, tuned so white text on it passes AA */
+  --cc-accent: #6b4aea;
+  --cc-accent-2: #4a69ee;
+  --cc-primary: #4a69ee;
+  --cc-primary-hover: #3d5ce0;
+  --cc-primary-active: #314ec4;
+  --cc-grad: linear-gradient(135deg, #4a69ee 0%, #6b4aea 55%, #8a4fe8 100%);
+  --cc-brand: #6b4aea;
+  --cc-brand-tint: rgba(107, 74, 234, 0.1);
+  --cc-brand-tint-strong: rgba(107, 74, 234, 0.16);
+  --cc-brand-ink: #5b3fe0;
+  --cc-link: #5b3fe0;
+  --cc-ring: rgba(107, 74, 234, 0.28);
+
+  /* semantic: dark ink on a light wash */
+  --cc-success: #0a7a54;
+  --cc-ok-ink: #0a7a54;
+  --cc-ok-bg: #e8f8f1;
+  --cc-ok-border: #bfe8d6;
+  --cc-warning: #b45309;
+  --cc-warn-ink: #a24a08;
+  --cc-warn-bg: #fef3e2;
+  --cc-warn-border: #f6d9a8;
+  --cc-danger: #c81e1e;
+  --cc-bad-ink: #c81e1e;
+  --cc-bad-bg: #fdecec;
+  --cc-bad-border: #f7c5c5;
+  --cc-success-bg: var(--cc-ok-bg);
+  --cc-success-border: var(--cc-ok-border);
+  --cc-danger-bg: var(--cc-bad-bg);
+  --cc-danger-border: var(--cc-bad-border);
+  --cc-badge-bg: #e5334f;
+
+  /* depth */
+  --cc-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
+  --cc-shadow-hover: 0 2px 4px rgba(16, 24, 40, 0.05), 0 14px 32px rgba(16, 24, 40, 0.1);
+  --cc-shadow-pop: 0 4px 12px rgba(16, 24, 40, 0.08), 0 24px 56px rgba(16, 24, 40, 0.16);
+  --cc-shadow-panel: var(--cc-shadow-pop);
+  --cc-overlay: rgba(15, 23, 42, 0.42);
+  --cc-skel-a: #eef0f7;
+  --cc-skel-b: #f7f8fc;
+  --cc-wash: radial-gradient(70% 38% at 50% 0%, rgba(124, 92, 252, 0.06), transparent 70%);
+
+  /* radius scale */
+  --cc-r-sm: 10px;
+  --cc-r-md: 16px;
+  --cc-r-lg: 22px;
+  --cc-r-xl: 28px;
+  --cc-radius-sm: 10px;
+  --cc-radius-md: 16px;
+  --cc-radius-lg: 22px;
+}
+
+body.cc-body-light {
+  background: var(--cc-canvas);
+  color: var(--cc-text);
+}
+
+.cc-theme-light :focus-visible,
+body.cc-body-light :focus-visible {
+  outline: 2px solid #5b7cff;
+  outline-offset: 2px;
+}
+
+.cc-theme-light ::selection { background: rgba(107, 74, 234, 0.18); }
+.cc-theme-light input:-webkit-autofill,
+.cc-theme-light textarea:-webkit-autofill,
+.cc-theme-light select:-webkit-autofill {
+  -webkit-text-fill-color: var(--cc-text);
+  box-shadow: 0 0 0 40px var(--cc-inset) inset;
+  caret-color: var(--cc-text);
+}
+.cc-theme-light { scrollbar-color: #cfd4e3 transparent; }
+.cc-theme-light *::-webkit-scrollbar { width: 10px; height: 10px; }
+.cc-theme-light *::-webkit-scrollbar-thumb { background: #d5d9e6; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+.cc-theme-light *::-webkit-scrollbar-thumb:hover { background: #bcc2d6; background-clip: content-box; border: 2px solid transparent; }
+.cc-theme-light *::-webkit-scrollbar-track { background: transparent; }

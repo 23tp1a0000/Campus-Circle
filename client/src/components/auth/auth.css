@@ -1,0 +1,325 @@
+/* Login / registration / password-reset skin. Everything is scoped under .pub so the
+   light reference theme (styles/public-theme.css tokens) applies and nothing leaks
+   into the dark app. Class names keep their historic cc-* names so the page logic
+   and markup in pages/* stays untouched. */
+
+.pub .auth-page {
+  flex: 1 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 28px 16px;
+  background:
+    radial-gradient(60% 50% at 12% 0%, rgba(91, 61, 245, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 100% 100%, rgba(14, 159, 92, 0.1), transparent 70%),
+    var(--paper);
+}
+
+.pub .cc-auth-mobile-brand { display: none; }
+
+.pub .auth-card.cc-auth-shell {
+  width: min(980px, 100%);
+  max-height: none;
+  min-height: 600px;
+  overflow: hidden;
+  transform: none;
+  transition: none;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+
+.pub .cc-auth-shell .auth-side { padding: clamp(28px, 3.5vw, 40px); justify-content: flex-start; }
+.pub .cc-auth-shell .auth-side .logo { position: relative; z-index: 1; color: #fff; }
+.pub .cc-auth-shell .auth-side h2 { margin-top: auto; font-size: clamp(1.7rem, 2.6vw, 2.2rem); }
+.pub .cc-auth-shell .auth-side li .ic { flex: none; }
+
+.pub .cc-auth-shell .auth-main {
+  display: flex;
+  flex-direction: column;
+  align-content: normal;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(24px, 3.5vw, 40px) clamp(20px, 4vw, 44px) clamp(28px, 3.5vw, 40px);
+}
+
+.pub .cc-auth-top { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; min-height: 42px; }
+.pub .cc-auth-progress-track { flex: 1; height: 6px; border-radius: 99px; background: var(--mist); overflow: hidden; }
+.pub .cc-auth-progress-fill { height: 100%; border-radius: 99px; background: var(--acc); transition: width 0.5s var(--ease); }
+.pub .cc-auth-step-count { font-size: 0.8rem; font-weight: 600; color: var(--mute); white-space: nowrap; }
+
+.pub .cc-auth-top .auth-x { position: static; flex: none; margin-left: auto; }
+.pub .auth-x:focus-visible { outline-offset: 2px; }
+
+.pub .cc-auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mute);
+  border-radius: 99px;
+  padding: 7px 14px 7px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+  transition: color 0.2s, border-color 0.2s;
+}
+.pub .cc-auth-back:hover { color: var(--ink); border-color: var(--ink); }
+
+.pub .cc-auth-body { flex: 1; display: flex; flex-direction: column; animation: pop 0.45s var(--ease) both; }
+.pub .cc-auth-title {
+  font-size: clamp(1.7rem, 4.6vw, 2.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.pub .cc-auth-title:empty { display: none; }
+.pub .cc-auth-description { color: var(--mute); margin-bottom: 26px; font-size: 0.98rem; line-height: 1.55; max-width: 44ch; }
+
+/* ---------- fields ---------- */
+.pub .cc-field { display: block; margin-bottom: 18px; }
+.pub .cc-field-label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.pub .cc-field-row-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.pub .cc-field-row-label .cc-field-label { color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+.pub .cc-field-link {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--acc);
+  padding: 2px 0;
+  border-radius: 6px;
+}
+.pub .cc-field-link:hover { text-decoration: underline; }
+.pub .cc-field-link:disabled { color: var(--mute); opacity: 0.6; cursor: not-allowed; text-decoration: none; }
+
+.pub .cc-field-error {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--red);
+}
+.pub .cc-field-hint { margin-top: 6px; font-size: 0.82rem; color: var(--mute); }
+
+.pub .cc-input-shell {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pub .cc-input-shell:focus-within { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-s); }
+.pub .cc-input-shell.cc-input-invalid { border-color: var(--red); }
+.pub .cc-input-shell.cc-input-invalid:focus-within { box-shadow: 0 0 0 4px rgba(220, 59, 42, 0.16); }
+
+.pub .cc-input-prefix {
+  padding: 0 4px 0 15px;
+  color: var(--acc);
+  font-weight: 700;
+  font-size: 0.97rem;
+  border-right: 2px solid var(--line);
+  margin-right: 12px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.pub .cc-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  color: var(--ink);
+  font-size: 1rem;
+  padding: 13px 15px 13px 0;
+}
+.pub .cc-input-shell .cc-input:first-child { padding-left: 15px; }
+.pub .cc-input::placeholder { color: #8A92B3; }
+.pub .cc-input-shell .cc-input:focus,
+.pub .cc-input-shell .cc-input:focus-visible { outline: none; box-shadow: none; border: 0; background-color: transparent; }
+
+.pub .cc-input-icon-btn {
+  color: var(--mute);
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.pub .cc-input-icon-btn:hover { color: var(--ink); }
+.pub .cc-input-icon-btn:focus-visible { outline-offset: -3px; }
+
+.pub select.cc-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-left: 15px;
+  padding-right: 38px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23566086' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+}
+.pub select.cc-input option { background: #fff; color: var(--ink); }
+
+/* ---------- buttons ---------- */
+.pub .cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  width: 100%;
+  border: 0;
+  border-radius: 99px;
+  padding: 1em 1.6em;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease), background 0.3s, box-shadow 0.3s;
+}
+.pub .cc-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.pub .cc-btn:active:not(:disabled) { transform: scale(0.98); }
+.pub .cc-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.pub .cc-btn-primary { background: var(--acc); color: #fff; box-shadow: 0 12px 30px -12px rgba(91, 61, 245, 0.8); }
+.pub .cc-btn-primary:hover:not(:disabled) { background: var(--acc-d); }
+.pub .cc-btn-success { background: var(--green); color: #fff; box-shadow: 0 12px 30px -12px rgba(14, 159, 92, 0.7); }
+.pub .cc-btn-success:hover:not(:disabled) { background: #0B8A4F; }
+.pub .cc-btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.pub .cc-btn-ghost:hover:not(:disabled) { border-color: var(--ink); }
+.pub .cc-btn-spinner {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+
+.pub .cc-auth-footer-link { text-align: center; margin-top: 20px; font-size: 0.92rem; color: var(--mute); }
+.pub .cc-auth-footer-link button,
+.pub .cc-auth-footer-link a { color: var(--acc); font-weight: 600; font-size: inherit; padding: 0; }
+.pub .cc-auth-footer-link button:hover,
+.pub .cc-auth-footer-link a:hover { text-decoration: underline; }
+
+/* ---------- alerts ---------- */
+.pub .cc-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-bottom: 18px;
+  line-height: 1.45;
+}
+.pub .cc-alert svg { flex: none; margin-top: 2px; width: 17px; height: 17px; }
+.pub .cc-alert-error { background: #FDECEA; border: 1px solid #F5C2BC; color: #9B2216; }
+.pub .cc-alert-success { background: #E3F7EC; border: 1px solid #A9E3C4; color: #0A7A47; }
+.pub .cc-alert-info { background: var(--acc-s); border: 1px solid #D3CAFF; color: var(--acc-d); }
+.pub .cc-alert[role='status'], .pub .cc-alert[role='alert'] { animation: pop 0.3s var(--ease) both; }
+
+/* ---------- OTP ---------- */
+.pub .cc-otp-row { display: flex; gap: clamp(6px, 2vw, 10px); justify-content: space-between; }
+.pub .cc-otp-box {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  outline: none;
+  padding: 0;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pub .cc-otp-box:focus,
+.pub .cc-otp-box:focus-visible { outline: none; border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-s); }
+.pub .cc-otp-box.cc-input-invalid { border-color: var(--red); }
+.pub .cc-otp-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 0.88rem; color: var(--mute); }
+
+/* ---------- password strength / requirements ---------- */
+.pub .cc-password-strength { margin-top: 10px; }
+.pub .cc-password-strength-track { height: 5px; border-radius: 99px; background: var(--mist); overflow: hidden; }
+.pub .cc-password-strength-fill { height: 100%; border-radius: 99px; transition: width 0.25s var(--ease), background 0.25s; }
+.pub .cc-password-strength-label { font-size: 0.8rem; margin-top: 6px; font-weight: 600; }
+.pub .cc-requirements { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0 20px; }
+.pub .cc-requirements-title { font-size: 0.8rem; font-weight: 600; color: var(--mute); margin-bottom: 10px; }
+.pub .cc-requirements-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.pub .cc-requirement { display: flex; align-items: center; gap: 7px; font-size: 0.84rem; color: var(--mute); transition: color 0.2s; }
+.pub .cc-requirement.cc-requirement-met { color: #0A7A47; font-weight: 600; }
+.pub .cc-requirement svg { width: 14px; height: 14px; flex: none; }
+
+/* ---------- college ID upload ---------- */
+.pub .cc-upload-zone { border: 2px dashed #C9CDE3; border-radius: 18px; padding: 16px; background: var(--paper); margin-bottom: 8px; }
+.pub .cc-upload-preview { position: relative; border-radius: 12px; overflow: hidden; background: #fff; margin-bottom: 12px; aspect-ratio: 16 / 9.5; display: flex; align-items: center; justify-content: center; }
+.pub .cc-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
+.pub .cc-upload-preview-empty {
+  aspect-ratio: 16 / 9.5;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; color: var(--mute); margin-bottom: 12px; text-align: center; padding: 20px; font-size: 0.9rem;
+}
+.pub .cc-upload-preview-empty svg { width: 34px; height: 34px; opacity: 0.7; }
+.pub .cc-upload-filerow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.pub .cc-upload-filename { display: flex; align-items: center; gap: 6px; color: #0A7A47; min-width: 0; font-weight: 600; }
+.pub .cc-upload-filename span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub .cc-upload-remove { color: var(--red); font-weight: 600; font-size: 0.86rem; flex: none; }
+.pub .cc-upload-remove:hover { text-decoration: underline; }
+.pub .cc-upload-actions { display: flex; gap: 10px; }
+.pub .cc-upload-btn {
+  flex: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: #fff; border: 1px solid var(--line); color: var(--ink);
+  border-radius: 99px; padding: 11px 10px; font-size: 0.88rem; font-weight: 600;
+  transition: border-color 0.2s;
+}
+.pub .cc-upload-btn:hover { border-color: var(--ink); }
+.pub .cc-upload-btn svg { width: 15px; height: 15px; }
+.pub .cc-upload-progress { height: 4px; border-radius: 99px; background: var(--mist); overflow: hidden; margin-bottom: 12px; }
+.pub .cc-upload-progress-fill { height: 100%; background: var(--acc); transition: width 0.2s linear; }
+.pub .cc-upload-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8rem; color: var(--mute); margin-top: 10px; text-align: center; }
+.pub .cc-upload-note svg { width: 13px; height: 13px; flex: none; }
+
+/* ---------- success screens ---------- */
+.pub .cc-success-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; flex: 1; padding: 20px 0; }
+.pub .cc-success-icon {
+  width: 84px; height: 84px; border-radius: 50%;
+  background: #E3F7EC; color: #0A7A47;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px; position: relative;
+  animation: pop 0.5s var(--ease) both;
+}
+.pub .cc-success-icon::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--green); animation: ping 2.2s ease-out infinite; }
+.pub .cc-success-icon svg { width: 38px; height: 38px; }
+.pub .cc-success-title { font-size: clamp(1.7rem, 5vw, 2.2rem); letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 10px; }
+.pub .cc-success-copy { color: var(--mute); max-width: 36ch; margin: 0 auto 26px; line-height: 1.55; }
+.pub .cc-success-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.84rem; font-weight: 600; color: #8A4B05;
+  background: #FFF3DC; border: 1px solid #F5D9A0;
+  padding: 6px 14px; border-radius: 99px; margin-bottom: 26px;
+}
+
+@media (max-width: 860px) {
+  .pub .cc-requirements-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .pub .auth-page { justify-content: flex-start; padding: 16px 12px 28px; gap: 14px; }
+  .pub .cc-auth-mobile-brand { display: inline-flex; align-self: flex-start; padding: 4px 6px; }
+  .pub .auth-card.cc-auth-shell { grid-template-columns: 1fr; min-height: 0; border-radius: 24px; }
+  .pub .cc-auth-shell .auth-main { min-height: 0; padding: 20px 18px 28px; }
+  .pub .cc-auth-top { margin-bottom: 20px; }
+}

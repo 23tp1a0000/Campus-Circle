@@ -1,0 +1,7 @@
+Alembic is the authoritative schema migration system for CampusCircle.
+Base.metadata.create_all() is never used against a real database.
+
+Common commands:
+    alembic upgrade head
+    alembic downgrade -1
+    alembic revision --autogenerate -m "description"

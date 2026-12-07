@@ -1,0 +1,48 @@
+# API (plan vs. implemented)
+
+Base path: `/api/v1`. Documents only routes that actually exist in code —
+see `server/src/routes/`.
+
+## Implemented
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | /health | none | App + DB connectivity check |
+| POST | /auth/send-otp | none | Registration OTP; DB-backed, rate-limited |
+| POST | /auth/verify-otp | none | Returns a registration token (not an access token) |
+| GET | /auth/register/session | registration token | Current registration progress |
+| POST | /auth/register/id-card | registration token | Upload college-ID photo (multipart) |
+| DELETE | /auth/register/id-card | registration token | Remove the uploaded photo |
+| POST | /auth/register | registration token | Creates the account (full_name, hall_ticket_number, college_id, password, confirm_password) |
+| POST | /auth/login | none | phone + password -> access token |
+| POST | /auth/logout | access token | Revokes the current session |
+| POST | /auth/password-reset/send-otp | none | Always returns a generic message |
+| POST | /auth/password-reset/verify-otp | none | Returns a reset token |
+| POST | /auth/password-reset/complete | reset token | Sets new password, revokes all sessions |
+| GET | /users/me | access token | Current user's own profile (no sensitive fields) |
+| PUT | /users/me/college-id | access token | Submit front and back ID photos; status becomes PENDING for admin review |
+| GET | /users/me/college-id | access token | Streams the caller's private front ID image |
+| GET | /users/me/college-id/back | access token | Streams the caller's private back ID image |
+| GET | /admin/verification/users/{id}/college-id | admin access token | Streams the private ID image; audit-logged |
+| GET | /admin/verification/users/{id}/college-id/back | admin access token | Streams the private back ID image; admin-only and audit-logged |
+| GET | /colleges | none | Active colleges, from PostgreSQL |
+| GET | /categories | none | Active categories |
+
+## Planned (later phases, per docs/development-phases.md)
+
+`/listings*`, `/listings/{id}/favorite`, `/favorites`, `/conversations*`,
+`/reports`, `/comments`, `/follows`, `/offers`, `/notifications`, `/blocks`.
+Do not treat these as implemented until the corresponding router exists under
+`server/src/routes/`.
+
+## Marketplace, messaging, notifications, reports (implemented)
+
+All require a bearer token. Campus scoping: users with a college only see listings from the same college; hidden items return 404.
+
+- `GET /listings` (q, category_id, condition, min_price, max_price, sort, page, page_size) · `GET /listings/mine?status=` · `GET /listings/{id}/related` (ranked active campus items, scored by category/title similarity, condition, price, popularity, and the viewer's saved categories)
+- `POST /listings` (multipart: title, price, category_id, condition, description, negotiable, location, images[<=6]) · `GET/PATCH/DELETE /listings/{id}` (DELETE = soft remove)
+- `POST /listings/{id}/images` · `DELETE /listings/{id}/images/{media_id}` · `PUT /listings/{id}/images/{media_id}/primary` · `GET /listings/media/{listing_id}/{file}` (public image)
+- `GET /users/{id}` public profile
+- `GET/POST /conversations` · `GET /conversations/unread-count` · `GET /conversations/{id}` · `GET/POST /conversations/{id}/messages` · `POST /conversations/{id}/messages/attachments?kind=image|audio` (multipart `file`) · `GET /conversations/{id}/messages/{message_id}/media` (participant-only) · `DELETE /conversations/{id}/messages/{message_id}?scope=me|everyone` · `POST /conversations/{id}/read`
+- `GET /notifications` · `GET /notifications/unread-count` · `POST /notifications/read-all` · `POST /notifications/{id}/read` · `DELETE /notifications/{id}` · `DELETE /notifications` (delete all for caller; saved-item activity is not shown as a notification)
+- `POST /reports` · `GET /reports/mine` · `GET /admin/reports` · `PATCH /admin/reports/{id}` (admin)
