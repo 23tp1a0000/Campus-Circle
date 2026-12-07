@@ -1,0 +1,39 @@
+/* Extras on top of the generated public-theme.css (all scoped under .pub). */
+.pub{min-height:100vh;display:flex;flex-direction:column}
+.pub > main{flex:1 0 auto}
+.pub > footer{flex:none}
+
+.pub .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);align-items:center}
+.pub .about-grid > div:first-child svg{width:100%;height:auto;aspect-ratio:520/650;border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+.pub .about-chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+@media (max-width:860px){
+  .pub .about-grid{grid-template-columns:1fr}
+  .pub .about-grid > div:first-child{max-width:420px}
+}
+
+/* footer has four link groups (no dead links) */
+@media (min-width:1001px){.pub .fgrid{grid-template-columns:1.6fr repeat(4,1fr)}}
+
+.pub section[id]{scroll-margin-top:72px}
+
+/* ---------- info pages (About / Help / Contact / Privacy / Terms / ...) ---------- */
+.pub .info{padding:clamp(120px,14vw,170px) 0 clamp(60px,8vw,110px)}
+.pub .info-in{width:min(820px,100% - 2*var(--gut));margin-inline:auto}
+.pub .info-back{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.92rem;color:var(--acc);padding:6px 0;margin-bottom:18px}
+.pub .info-back:hover{text-decoration:underline}
+.pub .info h1{font-size:clamp(2.1rem,6vw,3.4rem);line-height:1.04;letter-spacing:-.04em;margin-bottom:22px}
+.pub .info-body{color:var(--mute);font-size:1.05rem;line-height:1.75;display:grid;gap:16px}
+.pub .info-body h2,.pub .info-body h3{color:var(--ink);letter-spacing:-.02em}
+.pub .info-body strong{color:var(--ink)}
+.pub .info-body ul{list-style:disc;padding-left:22px;display:grid;gap:6px}
+.pub .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.pub .info-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px;box-shadow:var(--sh-1)}
+.pub .info-card h2,.pub .info-card h3{font-size:1.1rem;margin-bottom:8px}
+.pub .info-card p,.pub .info-card li{font-size:.97rem;line-height:1.6}
+.pub .info-card ul{margin-top:8px}
+.pub .info-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.pub .info-actions .btn{font-size:.95rem}
+.pub .info-faq{display:grid;gap:14px}
+.pub .info-faq strong{display:block;margin-bottom:2px}
+.pub .info-back .back-ic{transform:scaleX(-1)}
+.pub .fgrid a.logo{display:inline-flex;padding:0}.pub .fgrid a.logo:hover{transform:none}

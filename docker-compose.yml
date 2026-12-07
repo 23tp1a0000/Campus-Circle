@@ -1,0 +1,17 @@
+# Local development convenience only. Production must use its own
+# credentials and infrastructure — never these values.
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: campus_circle
+      POSTGRES_USER: campus_circle
+      POSTGRES_PASSWORD: campus_circle
+    ports:
+      - "5432:5432"
+    volumes:
+      - campus_circle_pgdata:/var/lib/postgresql/data
+
+volumes:
+  campus_circle_pgdata:
