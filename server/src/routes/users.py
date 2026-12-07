@@ -8,7 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from src.core.dependencies import CurrentUser, DbSession
 from src.core.exceptions import NotFoundError
 from src.services.audit_service import log_event
-from src.core.rate_limit import chat_manage_limiter, college_id_upload_limiter, profile_photo_limiter
+from src.core.rate_limit import (
+    avatar_media_limiter,
+    chat_manage_limiter,
+    college_id_upload_limiter,
+    profile_photo_limiter,
+)
 from src.models.notification_preference import NotificationPreference
 from src.schemas.listing import PublicProfileOut
 from src.schemas.messaging import BlockedUserOut, BlockOut
@@ -175,7 +180,8 @@ def submit_my_college_id(
     return profile_service.to_profile_out(user)
 
 
-@router.get("/avatars/{user_id}/{filename}", include_in_schema=False)
+@router.get("/avatars/{user_id}/{filename}", include_in_schema=False,
+             dependencies=[Depends(avatar_media_limiter)])
 def serve_avatar(user_id: uuid.UUID, filename: str, storage: Storage) -> Response:
     """Profile photos are public by design (they appear next to listings and in
     the app header, where an <img> tag cannot send a bearer token). Only files
@@ -197,9 +203,14 @@ def serve_avatar(user_id: uuid.UUID, filename: str, storage: Storage) -> Respons
 # --------------------------------------------------------------- preferences
 @router.get("/me/preferences", response_model=NotificationPreferencesOut)
 def read_notification_preferences(user: CurrentUser, db: DbSession) -> NotificationPreferencesOut:
-    preference = get_or_create_notification_preferences(db, user.id)
-    db.commit()
-    db.refresh(preference)
+    # Read-only: do not create a row on a GET. The PATCH handler materialises the
+    # preference on first update via get_or_create_notification_preferences.
+    preference = db.execute(
+        select(NotificationPreference).where(NotificationPreference.user_id == user.id)
+    ).scalar_one_or_none()
+    if preference is None:
+        # Return the documented defaults without persisting anything.
+        return NotificationPreferencesOut()
     return preference
 
 

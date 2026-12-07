@@ -105,7 +105,8 @@ def post_message_attachment(
     return messaging_service.send_attachment(db, user, conversation_id, file, kind, storage)
 
 
-@router.get("/{conversation_id}/messages/{message_id}/media")
+@router.get("/{conversation_id}/messages/{message_id}/media",
+             dependencies=[Depends(message_limiter)])
 def read_message_attachment(
     conversation_id: uuid.UUID, message_id: uuid.UUID, db: DbSession, user: CurrentUser, storage: Storage
 ) -> Response:

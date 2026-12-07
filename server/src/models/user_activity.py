@@ -1,7 +1,7 @@
 import uuid
 from typing import Any, Optional
 from sqlalchemy import ForeignKey, String
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import JSON, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
@@ -22,4 +22,4 @@ class UserActivity(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     target_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    activity_metadata: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    activity_metadata: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)

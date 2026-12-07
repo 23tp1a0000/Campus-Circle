@@ -1,7 +1,7 @@
 import uuid
 from typing import Optional
 from sqlalchemy import CheckConstraint, ForeignKey, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base

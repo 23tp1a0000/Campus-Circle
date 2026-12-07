@@ -10,8 +10,17 @@ createdb campus_circle_test
 cd server
 TEST_DATABASE_URL=postgresql+psycopg2://campus_circle:campus_circle@localhost:5432/campus_circle_test \
   pytest
-# 127 passed
+# 127 passed (against a real Postgres)
 ```
+
+The suite is also run automatically by CI (`.github/workflows/ci.yml`) against a
+Postgres service container, so a missing module or broken import (e.g. the
+storage backend) fails the build instead of shipping.
+
+> Note: the storage backend lives in `server/src/services/storage/`. That package
+> was almost lost to a blanket `storage/` rule in `.gitignore`; it is now
+> re-included explicitly. If you ever re-tighten `.gitignore`, keep the
+> `!server/src/services/storage/` negation or the app will fail to import.
 
 Coverage: OTP generation/hashing/expiry/attempts/resend-cooldown/hourly-cap,
 registration-token isolation, college-ID upload validation (type/size/content,

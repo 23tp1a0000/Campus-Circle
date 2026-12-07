@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from src.core.dependencies import CurrentUser, DbSession
 from src.core.exceptions import NotFoundError, ValidationAppError
-from src.core.rate_limit import listing_write_limiter
+from src.core.rate_limit import listing_media_limiter, listing_write_limiter
 from src.models.listing import ListingCondition, ListingStatus
 from src.schemas.listing import (
     ListingCardOut,
@@ -87,7 +87,8 @@ def create_listing(
     return listing_service.listing_detail(db, user, listing, count_view=False)
 
 
-@router.get("/media/{listing_id}/{filename}", include_in_schema=False)
+@router.get("/media/{listing_id}/{filename}", include_in_schema=False,
+             dependencies=[Depends(listing_media_limiter)])
 def serve_listing_media(listing_id: uuid.UUID, filename: str, storage: Storage) -> Response:
     """Listing photos are public by design (<img> tags cannot send a bearer token).
     Only files under listings/<id>/<generated>.jpg are reachable."""

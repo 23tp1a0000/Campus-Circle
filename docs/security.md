@@ -28,6 +28,19 @@
   trusted alone — resolved from the authenticated session server-side.
 - **CORS**: restricted via `CORS_ORIGINS` — never `*` with credentials in
   production.
+- **HTTP security headers**: `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  and (in production) a strict `Content-Security-Policy` set in
+  `middleware/security.py`. Endpoints under `/api/v1/auth`, `/api/v1/users/me`
+  and `/api/v1/admin` also send `Cache-Control: no-store`.
+- **Access-token storage**: the post-login JWT is kept in `localStorage` so the
+  session survives reloads. Because a SPA cannot fully prevent XSS token theft,
+  the CSP above is the primary defence against exfiltration. For higher
+  assurance, migrate to an `HttpOnly` + `Secure` + `SameSite` cookie (or a
+  short-lived access token plus a refresh token).
+- **Proxy / rate-limit source IP**: `TRUST_PROXY_HEADERS` is off by default;
+  turn it on only behind a trusted reverse proxy that strips any inbound
+  `X-Forwarded-For`, otherwise clients can spoof their rate-limit identity.
 - **Startup guard**: the app refuses to start with `APP_ENV=production` and a
   default/short `SECRET_KEY` (`Settings.validate_runtime`).
 - **No secrets committed**: `.env` is git-ignored; `.env.example` has
