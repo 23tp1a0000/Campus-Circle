@@ -11,7 +11,12 @@ node_modules/
 
 build/
 
+# Local file storage (STORAGE_BACKEND=local) is runtime data and must stay
+# ignored. The SOURCE package server/src/services/storage/ is re-included below
+# so it is committed - without this negation the app cannot import after a fresh
+# clone (the blanket "storage/" rule swallowed the whole package).
 storage/
+!server/src/services/storage/
 uploads/
 
 .pytest_cache/

@@ -74,3 +74,7 @@ message_limiter = SlidingWindowLimiter("message_send", limit=60, window_seconds=
 report_limiter = SlidingWindowLimiter("report", limit=10, window_seconds=600)
 message_delete_limiter = SlidingWindowLimiter("message_delete", limit=60, window_seconds=60)
 chat_manage_limiter = SlidingWindowLimiter("chat_manage", limit=60, window_seconds=60)
+
+# Public media endpoints (no auth, enumerable keys) get their own tighter limits.
+listing_media_limiter = SlidingWindowLimiter("listing_media", limit=120, window_seconds=60)
+avatar_media_limiter = SlidingWindowLimiter("avatar_media", limit=120, window_seconds=60)

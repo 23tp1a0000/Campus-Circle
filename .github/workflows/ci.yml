@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_ENV: test
+      SECRET_KEY: ci-test-secret-key-change-me-please
+      RATE_LIMIT_ENABLED: "false"
+      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@postgres:5432/campus_circle_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          cd server
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Create test database
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          PGPASSWORD=postgres psql -h postgres -U postgres -c "CREATE DATABASE campus_circle_test;"
+      - name: Lint (non-blocking)
+        continue-on-error: true
+        run: |
+          cd server
+          ruff check . || true
+          black --check . || true
+      - name: Run tests
+        run: |
+          cd server
+          pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          cd client
+          npm ci
+      - name: Lint
+        run: |
+          cd client
+          npm run lint
+      - name: Unit tests
+        run: |
+          cd client
+          npm test
+      - name: Build
+        run: |
+          cd client
+          npm run build

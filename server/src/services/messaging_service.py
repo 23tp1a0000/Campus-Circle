@@ -19,7 +19,6 @@ from typing import Optional
 
 from fastapi import UploadFile
 from sqlalchemy import and_, delete, exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -563,12 +562,24 @@ def delete_message(
                     logger.warning("Could not remove unsent chat attachment %s", attachment_key)
         return _message_out(message, user.id)
 
-    db.execute(
-        pg_insert(MessageUserDeletion)
-        .values(id=uuid.uuid4(), message_id=message.id, user_id=user.id, created_at=_now())
-        .on_conflict_do_nothing(constraint="uq_message_user_deletion")
-    )
-    db.commit()
+    # Portable "insert if not already deleted-for-me" (replaces a Postgres
+    # INSERT ... ON CONFLICT DO NOTHING so the service also runs on SQLite).
+    existing = db.execute(
+        select(MessageUserDeletion).where(
+            MessageUserDeletion.message_id == message.id,
+            MessageUserDeletion.user_id == user.id,
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        db.add(
+            MessageUserDeletion(
+                id=uuid.uuid4(),
+                message_id=message.id,
+                user_id=user.id,
+                created_at=_now(),
+            )
+        )
+        db.commit()
     return None
 
 
