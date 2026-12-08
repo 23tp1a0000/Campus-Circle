@@ -1,52 +1,52 @@
 :root {
   color-scheme: dark;
 
-  --cc-bg: #060b1a;
-  --cc-bg-alt: #080e20;
-  --cc-bg-elevated: #0b1324;
-  --cc-panel: #0f1729;
-  --cc-panel-solid: #0c1526;
-  --cc-panel-border: rgba(255, 255, 255, 0.08);
-  --cc-panel-border-strong: rgba(255, 255, 255, 0.14);
+  --cc-bg: #050814;
+  --cc-bg-alt: #080d1f;
+  --cc-bg-elevated: #0c1328;
+  --cc-panel: rgba(15, 23, 42, 0.78);
+  --cc-panel-solid: #0e162b;
+  --cc-panel-border: rgba(148, 163, 184, 0.12);
+  --cc-panel-border-strong: rgba(148, 163, 184, 0.22);
 
-  --cc-input-bg: #1b2436;
-  --cc-input-border: rgba(255, 255, 255, 0.12);
-  --cc-input-border-focus: #4c8dff;
+  --cc-input-bg: rgba(15, 23, 42, 0.9);
+  --cc-input-border: rgba(148, 163, 184, 0.18);
+  --cc-input-border-focus: #6366f1;
 
-  --cc-text: #f4f6fb;
-  --cc-text-muted: #97a3ba;
-  --cc-text-faint: #66738c;
+  --cc-text: #f8fafc;
+  --cc-text-muted: #94a3b8;
+  --cc-text-faint: #64748b;
 
-  --cc-primary: #2e63eb;
-  --cc-primary-hover: #3f71f0;
-  --cc-primary-active: #1e46b8;
+  --cc-primary: #4f46e5;
+  --cc-primary-hover: #6366f1;
+  --cc-primary-active: #4338ca;
   --cc-primary-contrast: #ffffff;
 
-  --cc-success: #16a673;
-  --cc-success-bg: rgba(22, 166, 115, 0.12);
-  --cc-success-border: rgba(22, 166, 115, 0.35);
+  --cc-success: #10b981;
+  --cc-success-bg: rgba(16, 185, 129, 0.12);
+  --cc-success-border: rgba(16, 185, 129, 0.35);
 
-  --cc-danger: #ef4444;
-  --cc-danger-bg: rgba(239, 68, 68, 0.12);
-  --cc-danger-border: rgba(239, 68, 68, 0.35);
+  --cc-danger: #f43f5e;
+  --cc-danger-bg: rgba(244, 63, 94, 0.12);
+  --cc-danger-border: rgba(244, 63, 94, 0.35);
 
-  --cc-warning: #f5a524;
+  --cc-warning: #f59e0b;
 
-  --cc-buy: #2e63eb;
-  --cc-sell: #16a673;
-  --cc-rent: #7c5cfc;
-  --cc-exchange: #f0883e;
+  --cc-buy: #6366f1;
+  --cc-sell: #10b981;
+  --cc-rent: #8b5cf6;
+  --cc-exchange: #f59e0b;
 
-  --cc-radius-sm: 8px;
-  --cc-radius-md: 14px;
-  --cc-radius-lg: 22px;
+  --cc-radius-sm: 10px;
+  --cc-radius-md: 16px;
+  --cc-radius-lg: 24px;
   --cc-radius-pill: 999px;
 
-  --cc-shadow-panel: 0 24px 70px rgba(0, 0, 0, 0.5);
-  --cc-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --cc-shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(148, 163, 184, 0.06);
+  --cc-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34);
 
   --cc-font: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-  --cc-container: 1180px;
+  --cc-container: 1240px;
 
   --cc-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
