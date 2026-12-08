@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -57,6 +57,37 @@ export function useScrollReveal(rootRef, deps = []) {
     return disconnect;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+}
+
+// React-owned reveal state for elements whose className React re-renders.
+// `useScrollReveal` adds `.in` imperatively, which React discards on the next
+// render of that element - so anything with a dynamic className needs this.
+export function useReveal(deps = []) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(() => prefersReducedMotion());
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      setShown(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          setShown(true);
+          io.disconnect();
+        }),
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  return [ref, shown];
 }
 
 // Resolves after `ms`, unless cancelled via the returned token check.

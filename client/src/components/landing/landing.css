@@ -78,23 +78,40 @@
   position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover;
-  filter: saturate(1.04) contrast(1.02) blur(1.6px);
+  filter: saturate(1.14) contrast(1.06) brightness(1.02);
   transform: scale(1.02);
-  animation: filmDrift 40s ease-in-out infinite alternate;
+  animation: filmDrift 32s ease-in-out infinite alternate;
 }
 @keyframes filmDrift {
-  from { transform: scale(1.02) translate3d(0, 0, 0); }
-  to   { transform: scale(1.08) translate3d(-1.2%, -1%, 0); }
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to   { transform: scale(1.12) translate3d(-1.8%, -1.4%, 0); }
 }
-/* The wash keeps copy readable while letting the photo breathe through. */
+/* Deliberately thin: the footage is graded and cinematic, so it should read as
+   a real scene rather than a texture. Legibility is carried by --copy-scrim,
+   which only covers the copy column. */
 .pub .hero-film-wash {
   position: absolute; inset: 0;
   background:
-    linear-gradient(94deg, rgba(248, 248, 252, .985) 0%, rgba(247, 247, 252, .97) 32%,
-                    rgba(242, 240, 253, .88) 48%, rgba(240, 238, 252, .72) 68%,
-                    rgba(252, 243, 236, .66) 100%),
-    radial-gradient(120% 90% at 82% 12%, rgba(255, 214, 178, .5), transparent 62%);
+    linear-gradient(100deg, rgba(250, 250, 254, .82) 0%, rgba(249, 249, 254, .62) 22%,
+                    rgba(246, 244, 253, .34) 36%, rgba(244, 242, 252, .12) 52%,
+                    rgba(255, 246, 238, .08) 72%, rgba(255, 243, 233, .18) 100%),
+    radial-gradient(110% 80% at 88% 8%, rgba(255, 206, 166, .26), transparent 62%);
 }
+/* Readability comes from this local scrim behind the copy, not from veiling
+   the entire frame. It fades to nothing well before the right-hand side. */
+.pub .hero-film-wash::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(
+    52% 82% at 16% 48%,
+    rgba(252, 252, 255, .90) 0%,
+    rgba(251, 251, 254, .74) 40%,
+    rgba(250, 250, 253, .40) 64%,
+    rgba(250, 250, 253, .10) 82%,
+    transparent 94%);
+  pointer-events: none;
+}
+
 .pub .hero-gridfx {
   position: absolute; inset: 0;
   background-image:
@@ -103,7 +120,7 @@
   background-size: 64px 64px;
   -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 90%);
   mask-image: radial-gradient(70% 60% at 50% 45%, #000 20%, transparent 90%);
-  opacity: .6;
+  opacity: .32;
 }
 .pub .hero-spotlight {
   position: absolute; inset: 0; pointer-events: none;
@@ -154,8 +171,14 @@
 }
 .pub .hero-title .ln { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.06em; }
 .pub .hero-title .ln > span { display: inline-block; animation: rise 1s var(--ease) var(--d) both; }
+/* Halo only on the solid ink lines — never on the gradient span, where a
+   text-shadow would paint behind a transparent fill and wash it out. */
+.pub .hero-title .ln > span:not(.accent) {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5), 0 10px 30px rgba(255, 255, 255, .45);
+}
 .pub .hero-title .accent {
-  background: var(--grad-brand);
+  /* deeper than --grad-brand: over bright frames the light cyan washed out */
+  background: linear-gradient(115deg, #4322D6 0%, #6A34E4 42%, #0B6E86 100%);
   -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent;
 }
@@ -915,9 +938,12 @@
   /* stacked hero: veil the whole film instead of fading left-to-right */
   .pub .hero-film-wash {
     background:
-      linear-gradient(180deg, rgba(248, 248, 252, .97) 0%, rgba(247, 247, 252, .94) 42%,
-                      rgba(242, 240, 253, .8) 62%, rgba(252, 243, 236, .6) 100%),
-      radial-gradient(90% 60% at 80% 8%, rgba(255, 214, 178, .4), transparent 65%);
+      linear-gradient(178deg, rgba(250, 250, 254, .88) 0%, rgba(249, 249, 254, .76) 34%,
+                      rgba(246, 244, 253, .34) 56%, rgba(255, 246, 238, .2) 100%),
+      radial-gradient(95% 60% at 82% 6%, rgba(255, 206, 166, .24), transparent 62%);
+  }
+  .pub .hero-film-wash::after {
+    background: radial-gradient(96% 40% at 34% 26%, rgba(252, 252, 255, .74), transparent 80%);
   }
   .pub .hero-gridfx { opacity: .4; }
 }
