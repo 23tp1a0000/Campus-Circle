@@ -37,7 +37,7 @@ Do not treat these as implemented until the corresponding router exists under
 
 ## Marketplace, messaging, notifications, reports (implemented)
 
-All require a bearer token. Campus scoping: users with a college only see listings from the same college; hidden items return 404.
+All require a bearer token. Campus scoping: users with a college only see listings and student profiles from the same college; hidden resources return 404. Direct student-to-student chats enforce the same campus rule. Users without a college retain the existing unscoped behavior.
 
 - `GET /listings` (q, category_id, condition, min_price, max_price, sort, page, page_size) · `GET /listings/mine?status=` · `GET /listings/{id}/related` (ranked active campus items, scored by category/title similarity, condition, price, popularity, and the viewer's saved categories)
 - `POST /listings` (multipart: title, price, category_id, condition, description, negotiable, location, images[<=6]) · `GET/PATCH/DELETE /listings/{id}` (DELETE = soft remove)

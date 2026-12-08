@@ -304,6 +304,12 @@ def start_conversation(
         ).scalar_one_or_none()
         if other is None:
             raise NotFoundError("Student not found")
+        # Match public-profile visibility: a user with a college can only start
+        # direct chats with students at that college. Keep the response as 404
+        # so this endpoint does not disclose whether another-campus account IDs
+        # exist.
+        if buyer.college_id is not None and other.college_id != buyer.college_id:
+            raise NotFoundError("Student not found")
         if _blocked(db, buyer.id, other.id):
             raise ForbiddenError("You can't message this student.", code="blocked")
 

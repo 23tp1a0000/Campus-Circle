@@ -28,16 +28,26 @@
   trusted alone — resolved from the authenticated session server-side.
 - **CORS**: restricted via `CORS_ORIGINS` — never `*` with credentials in
   production.
-- **HTTP security headers**: `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  and (in production) a strict `Content-Security-Policy` set in
-  `middleware/security.py`. Endpoints under `/api/v1/auth`, `/api/v1/users/me`
-  and `/api/v1/admin` also send `Cache-Control: no-store`.
+- **HTTP security headers**: API responses set `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`
+  and a production CSP in `server/src/middleware/security.py`. That API CSP does
+  not govern the separately served React app. Production Vite builds therefore
+  embed a CSP in the SPA document via `client/scripts/frontend-csp.mjs`; its
+  `connect-src`, `img-src` and `media-src` allow the frontend's own origin plus
+  the configured API origin.
+  The policy permits the app's Google Fonts and inline styles, but scripts only
+  from the app's own origin. `npm run verify:csp` checks the built
+  `client/dist/index.html`, and CI runs this check after the build. Because a
+  CSP meta policy cannot set `frame-ancestors`, the frontend hosting service
+  should also send `Content-Security-Policy: frame-ancestors 'none'` (and
+  `X-Frame-Options: DENY`) as response headers. Endpoints under `/api/v1/auth`,
+  `/api/v1/users/me` and `/api/v1/admin` also send `Cache-Control: no-store`.
 - **Access-token storage**: the post-login JWT is kept in `localStorage` so the
-  session survives reloads. Because a SPA cannot fully prevent XSS token theft,
-  the CSP above is the primary defence against exfiltration. For higher
-  assurance, migrate to an `HttpOnly` + `Secure` + `SameSite` cookie (or a
-  short-lived access token plus a refresh token).
+  session survives reloads. The production SPA CSP reduces the risk of script
+  injection and token exfiltration, but CSP cannot fully prevent XSS or protect
+  a token after malicious script executes. For higher assurance, migrate to an
+  `HttpOnly` + `Secure` + `SameSite` cookie (or a short-lived access token plus
+  a refresh token).
 - **Proxy / rate-limit source IP**: `TRUST_PROXY_HEADERS` is off by default;
   turn it on only behind a trusted reverse proxy that strips any inbound
   `X-Forwarded-For`, otherwise clients can spoof their rate-limit identity.
