@@ -48,6 +48,7 @@ class TrendingMetricOut(BaseModel):
     """A single Trending-on-Campus tile. `available=False` means the schema
     cannot yet support this metric truthfully — the frontend must render an
     unavailable state rather than treat `value` as a real zero."""
+
     label: str
     value: Optional[int] = None
     available: bool = True

@@ -7,6 +7,7 @@ Database-backed OTP lifecycle shared by registration and password reset.
 - a new OTP invalidates every earlier unused OTP for the same phone + purpose
 - one-time use: `verified_at` on success, `consumed_at` once the flow completes
 """
+
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -73,11 +74,14 @@ def send_otp(db: Session, phone: str, purpose: str, *, silent_throttle: bool = F
                 return SendResult(sent=False, resend_after_seconds=remaining)
             raise RateLimitedError(
                 f"Please wait {remaining} seconds before requesting another OTP.",
-                code="otp_cooldown", retry_after=remaining,
+                code="otp_cooldown",
+                retry_after=remaining,
             )
 
     sends_last_hour = db.execute(
-        select(func.count()).select_from(OTPVerification).where(
+        select(func.count())
+        .select_from(OTPVerification)
+        .where(
             OTPVerification.phone == phone,
             OTPVerification.purpose == purpose,
             OTPVerification.created_at > now - timedelta(hours=1),
@@ -88,7 +92,8 @@ def send_otp(db: Session, phone: str, purpose: str, *, silent_throttle: bool = F
             return SendResult(sent=False, resend_after_seconds=cooldown)
         raise RateLimitedError(
             "Too many OTP requests. Please try again later.",
-            code="otp_hourly_limit", retry_after=3600,
+            code="otp_hourly_limit",
+            retry_after=3600,
         )
 
     db.execute(

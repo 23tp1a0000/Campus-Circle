@@ -10,6 +10,7 @@ SMS delivery abstraction for OTP codes.
 Delivery is never faked: if a provider is unavailable or misconfigured the send
 raises OTPDeliveryError and the API reports that SMS could not be sent.
 """
+
 import base64
 import json
 import urllib.error
@@ -49,10 +50,12 @@ class DevelopmentOTPProvider(OTPProvider):
 class TwilioOTPProvider(OTPProvider):
     def _validate_config(self) -> None:
         missing = [
-            name for name, value in (
+            name
+            for name, value in (
                 ("TWILIO_ACCOUNT_SID", settings.TWILIO_ACCOUNT_SID),
                 ("TWILIO_AUTH_TOKEN", settings.TWILIO_AUTH_TOKEN),
-            ) if not value
+            )
+            if not value
         ]
         if not (settings.TWILIO_FROM_NUMBER or settings.TWILIO_MESSAGING_SERVICE_SID):
             missing.append("TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID")
@@ -84,7 +87,9 @@ class TwilioOTPProvider(OTPProvider):
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 (fixed https URL)
+            with urllib.request.urlopen(
+                request, timeout=10
+            ) as response:  # noqa: S310 (fixed https URL)
                 json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as exc:
             # Log only the status — the response/request may echo the message body.

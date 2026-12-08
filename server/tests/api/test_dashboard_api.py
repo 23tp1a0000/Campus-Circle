@@ -20,7 +20,9 @@ def buyer(make_user):
 
 @pytest.fixture
 def buyer_token(buyer, client):
-    resp = client.post("/api/v1/auth/login", json={"phone": "+919000000001", "password": STRONG_PASSWORD})
+    resp = client.post(
+        "/api/v1/auth/login", json={"phone": "+919000000001", "password": STRONG_PASSWORD}
+    )
     assert resp.status_code == 200, resp.text
     return resp.json()["access_token"]
 
@@ -41,20 +43,38 @@ def test_dashboard_empty_state_has_no_fake_data(client, buyer_token):
 
 
 def test_dashboard_scopes_stats_to_users_own_college(client, db, college):
-    seller = User(full_name="Seller One", username="seller_dash", phone="+919000000002",
-                   password_hash=hash_password(STRONG_PASSWORD), college_id=college.id)
-    buyer = User(full_name="Buyer One", username="buyer_dash2", phone="+919000000003",
-                 password_hash=hash_password(STRONG_PASSWORD), college_id=college.id)
+    seller = User(
+        full_name="Seller One",
+        username="seller_dash",
+        phone="+919000000002",
+        password_hash=hash_password(STRONG_PASSWORD),
+        college_id=college.id,
+    )
+    buyer = User(
+        full_name="Buyer One",
+        username="buyer_dash2",
+        phone="+919000000003",
+        password_hash=hash_password(STRONG_PASSWORD),
+        college_id=college.id,
+    )
     category = Category(name="Electronics Dash Test")
     db.add_all([seller, buyer, category])
     db.commit()
 
-    listing = Listing(seller_id=seller.id, category_id=category.id, title="Used Calculator",
-                       price=500, condition=ListingCondition.GOOD, status=ListingStatus.ACTIVE)
+    listing = Listing(
+        seller_id=seller.id,
+        category_id=category.id,
+        title="Used Calculator",
+        price=500,
+        condition=ListingCondition.GOOD,
+        status=ListingStatus.ACTIVE,
+    )
     db.add(listing)
     db.commit()
 
-    resp = client.post("/api/v1/auth/login", json={"phone": "+919000000003", "password": STRONG_PASSWORD})
+    resp = client.post(
+        "/api/v1/auth/login", json={"phone": "+919000000003", "password": STRONG_PASSWORD}
+    )
     token = resp.json()["access_token"]
 
     body = client.get("/api/v1/dashboard", headers=auth_header(token)).json()
@@ -67,16 +87,30 @@ def test_dashboard_scopes_stats_to_users_own_college(client, db, college):
 
 
 def test_dashboard_never_shows_another_users_saved_items(client, db, buyer_token, college):
-    other = User(full_name="Other Student", username="other_dash", phone="+919000000004",
-                 password_hash=hash_password(STRONG_PASSWORD))
-    seller = User(full_name="Seller Two", username="seller_dash2", phone="+919000000005",
-                  password_hash=hash_password(STRONG_PASSWORD))
+    other = User(
+        full_name="Other Student",
+        username="other_dash",
+        phone="+919000000004",
+        password_hash=hash_password(STRONG_PASSWORD),
+    )
+    seller = User(
+        full_name="Seller Two",
+        username="seller_dash2",
+        phone="+919000000005",
+        password_hash=hash_password(STRONG_PASSWORD),
+    )
     category = Category(name="Books Dash Test")
     db.add_all([other, seller, category])
     db.commit()
 
-    listing = Listing(seller_id=seller.id, category_id=category.id, title="Textbook",
-                       price=300, condition=ListingCondition.GOOD, status=ListingStatus.ACTIVE)
+    listing = Listing(
+        seller_id=seller.id,
+        category_id=category.id,
+        title="Textbook",
+        price=300,
+        condition=ListingCondition.GOOD,
+        status=ListingStatus.ACTIVE,
+    )
     db.add(listing)
     db.commit()
 
@@ -89,14 +123,24 @@ def test_dashboard_never_shows_another_users_saved_items(client, db, buyer_token
 
 
 def test_dashboard_shows_own_saved_items_as_favorited(client, db, buyer, buyer_token):
-    seller = User(full_name="Seller Three", username="seller_dash3", phone="+919000000006",
-                  password_hash=hash_password(STRONG_PASSWORD))
+    seller = User(
+        full_name="Seller Three",
+        username="seller_dash3",
+        phone="+919000000006",
+        password_hash=hash_password(STRONG_PASSWORD),
+    )
     category = Category(name="Lab Dash Test")
     db.add_all([seller, category])
     db.commit()
 
-    listing = Listing(seller_id=seller.id, category_id=category.id, title="Beaker Set",
-                       price=150, condition=ListingCondition.NEW, status=ListingStatus.ACTIVE)
+    listing = Listing(
+        seller_id=seller.id,
+        category_id=category.id,
+        title="Beaker Set",
+        price=150,
+        condition=ListingCondition.NEW,
+        status=ListingStatus.ACTIVE,
+    )
     db.add(listing)
     db.commit()
     db.add(Favorite(user_id=buyer.id, listing_id=listing.id))

@@ -2,13 +2,13 @@ import enum
 import uuid
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import DateTime, ForeignKey, Text
+
+from sqlalchemy import UUID, DateTime, ForeignKey, Text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class ReportReason(str, enum.Enum):
@@ -41,10 +41,15 @@ class Report(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     listing_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("listings.id", ondelete="CASCADE"), nullable=True, index=True
     )
-    reason: Mapped[ReportReason] = mapped_column(SAEnum(ReportReason, name="report_reason"), nullable=False)
+    reason: Mapped[ReportReason] = mapped_column(
+        SAEnum(ReportReason, name="report_reason"), nullable=False
+    )
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[ReportStatus] = mapped_column(
-        SAEnum(ReportStatus, name="report_status"), default=ReportStatus.PENDING, nullable=False, index=True
+        SAEnum(ReportStatus, name="report_status"),
+        default=ReportStatus.PENDING,
+        nullable=False,
+        index=True,
     )
     reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

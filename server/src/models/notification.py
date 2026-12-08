@@ -1,11 +1,12 @@
 import uuid
 from typing import Optional
-from sqlalchemy import Boolean, ForeignKey, Index, String, Text
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, Boolean, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
 
 # type is a free-form indexed string (not a DB enum) so new notification
 # types can be introduced later without a migration.
@@ -31,4 +32,6 @@ class Notification(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    __table_args__ = (Index("ix_notification_recipient_read_created", "recipient_id", "is_read", "created_at"),)
+    __table_args__ = (
+        Index("ix_notification_recipient_read_created", "recipient_id", "is_read", "created_at"),
+    )

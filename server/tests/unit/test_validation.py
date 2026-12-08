@@ -1,19 +1,40 @@
 import pytest
 
 from src.utils.validation import (
-    mask_phone, normalize_full_name, normalize_hall_ticket, normalize_indian_phone, password_problems,
+    mask_phone,
+    normalize_full_name,
+    normalize_hall_ticket,
+    normalize_indian_phone,
+    password_problems,
 )
 
 
-@pytest.mark.parametrize("raw,expected", [
-    ("9876543210", "+919876543210"), ("+91 98765-43210", "+919876543210"),
-    ("919876543210", "+919876543210"), ("0091 9876543210", "+919876543210"), ("09876543210", "+919876543210"),
-])
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("9876543210", "+919876543210"),
+        ("+91 98765-43210", "+919876543210"),
+        ("919876543210", "+919876543210"),
+        ("0091 9876543210", "+919876543210"),
+        ("09876543210", "+919876543210"),
+    ],
+)
 def test_phone_normalisation(raw, expected):
     assert normalize_indian_phone(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["", "1234567890", "98765", "98765432100", "+1 9876543210", "９８７６５４３２１０", "abcdefghij"])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "",
+        "1234567890",
+        "98765",
+        "98765432100",
+        "+1 9876543210",
+        "９８７６５４３２１０",
+        "abcdefghij",
+    ],
+)
 def test_phone_rejections(raw):
     with pytest.raises(ValueError):
         normalize_indian_phone(raw)

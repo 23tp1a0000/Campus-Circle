@@ -21,6 +21,7 @@ class DepartmentBrief(BaseModel):
 class UserMeOut(BaseModel):
     """The signed-in user's own profile. Never includes password_hash, the full
     hall ticket number or the private college-ID storage key."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -47,6 +48,7 @@ class UserProfileUpdateRequest(BaseModel):
     status, phone, college, hall ticket, image URL, user id ...) is rejected with
     a 422 instead of being silently ignored. A field sent as null is cleared,
     except full_name which is required."""
+
     model_config = ConfigDict(extra="forbid")
 
     full_name: Optional[str] = None
@@ -98,6 +100,7 @@ class ProfileListingPreview(BaseModel):
 
 class ProfileSummaryOut(BaseModel):
     """Real counts for the signed-in user only — nothing is estimated or faked."""
+
     total_listings: int = 0
     active_listings: int = 0
     sold_listings: int = 0

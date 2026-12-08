@@ -5,6 +5,7 @@ In-app notifications.
 user about their own action. It does NOT commit — the caller commits together
 with the action that caused it, so a failed action never leaves a stray notice.
 """
+
 import uuid
 from typing import Optional
 
@@ -50,14 +51,18 @@ def notify(
 
     if collapse_unread and conversation_id is not None:
         # One live "new message" notification per conversation instead of one per message.
-        existing = db.execute(
-            select(Notification).where(
-                Notification.recipient_id == recipient_id,
-                Notification.type == notification_type,
-                Notification.conversation_id == conversation_id,
-                Notification.is_read.is_(False),
+        existing = (
+            db.execute(
+                select(Notification).where(
+                    Notification.recipient_id == recipient_id,
+                    Notification.type == notification_type,
+                    Notification.conversation_id == conversation_id,
+                    Notification.is_read.is_(False),
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if existing is not None:
             existing.message = message
             existing.actor_id = actor_id

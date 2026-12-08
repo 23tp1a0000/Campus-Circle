@@ -1,16 +1,14 @@
 """Shared column mixins."""
+
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime
-from sqlalchemy import UUID
+from sqlalchemy import UUID, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
 
 class UUIDPrimaryKeyMixin:
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
 
 class TimestampMixin:

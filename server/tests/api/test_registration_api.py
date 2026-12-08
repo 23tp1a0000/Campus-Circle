@@ -12,8 +12,13 @@ from src.models.otp_verification import OTPVerification
 from src.models.registration_session import RegistrationSession
 from src.models.user import User
 from tests.conftest import (
-    OTHER_PHONE, OTHER_PHONE_E164, STRONG_PASSWORD, TEST_PHONE, TEST_PHONE_E164,
-    auth_header, make_image_bytes,
+    OTHER_PHONE,
+    OTHER_PHONE_E164,
+    STRONG_PASSWORD,
+    TEST_PHONE,
+    TEST_PHONE_E164,
+    auth_header,
+    make_image_bytes,
 )
 
 API = "/api/v1/auth"
@@ -35,7 +40,9 @@ def test_valid_phone_sends_otp_without_revealing_it(client, outbox, db):
     assert db.execute(select(func.count()).select_from(OTPVerification)).scalar_one() == 1
 
 
-@pytest.mark.parametrize("phone", ["12345", "5876543210", "98765abcde", "", "+1 202 555 0100", "98765432101"])
+@pytest.mark.parametrize(
+    "phone", ["12345", "5876543210", "98765abcde", "", "+1 202 555 0100", "98765432101"]
+)
 def test_invalid_phone_rejected(client, outbox, phone):
     assert client.post(f"{API}/send-otp", json={"phone": phone}).status_code == 422
     assert outbox.sent == []
@@ -58,8 +65,10 @@ def test_otp_is_stored_hashed_only(client, outbox, db):
 
 def test_valid_otp_verifies_and_returns_registration_token_only(client, outbox, db):
     client.post(f"{API}/send-otp", json={"phone": TEST_PHONE})
-    response = client.post(f"{API}/verify-otp", json={
-        "phone": TEST_PHONE, "otp_code": outbox.last_code(TEST_PHONE_E164)})
+    response = client.post(
+        f"{API}/verify-otp",
+        json={"phone": TEST_PHONE, "otp_code": outbox.last_code(TEST_PHONE_E164)},
+    )
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"registration_token", "token_type", "expires_in"}
@@ -88,8 +97,10 @@ def test_otp_expires(client, outbox, db):
     row = db.execute(select(OTPVerification)).scalar_one()
     row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     db.commit()
-    response = client.post(f"{API}/verify-otp", json={
-        "phone": TEST_PHONE, "otp_code": outbox.last_code(TEST_PHONE_E164)})
+    response = client.post(
+        f"{API}/verify-otp",
+        json={"phone": TEST_PHONE, "otp_code": outbox.last_code(TEST_PHONE_E164)},
+    )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "otp_expired"
 
@@ -106,7 +117,12 @@ def test_otp_attempt_limit_locks_out_even_the_right_code(client, outbox):
     real = outbox.last_code(TEST_PHONE_E164)
     wrong = "000000" if real != "000000" else "111111"
     for _ in range(settings.OTP_MAX_ATTEMPTS):
-        assert client.post(f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": wrong}).status_code == 422
+        assert (
+            client.post(
+                f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": wrong}
+            ).status_code
+            == 422
+        )
     response = client.post(f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": real})
     assert response.status_code == 429
     assert response.json()["detail"]["code"] == "otp_locked"
@@ -120,8 +136,16 @@ def test_resend_invalidates_previous_otp(client, outbox, db):
     rows = db.execute(select(OTPVerification).order_by(OTPVerification.created_at)).scalars().all()
     assert rows[0].invalidated_at is not None and rows[1].invalidated_at is None
     if first != second:
-        assert client.post(f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": first}).status_code == 422
-    assert client.post(f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": second}).status_code == 200
+        assert (
+            client.post(
+                f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": first}
+            ).status_code
+            == 422
+        )
+    assert (
+        client.post(f"{API}/verify-otp", json={"phone": TEST_PHONE, "otp_code": second}).status_code
+        == 200
+    )
 
 
 def test_resend_cooldown_enforced(client, outbox, monkeypatch):
@@ -144,14 +168,21 @@ def test_hourly_send_cap(client, outbox, monkeypatch):
 
 def test_per_ip_rate_limit_on_send_otp(client, outbox, monkeypatch):
     monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
-    statuses = [client.post(f"{API}/send-otp", json={"phone": TEST_PHONE}).status_code for _ in range(12)]
+    statuses = [
+        client.post(f"{API}/send-otp", json={"phone": TEST_PHONE}).status_code for _ in range(12)
+    ]
     assert statuses[:10] == [200] * 10 and statuses[10] == 429
 
 
 # ------------------------------ registration token ------------------------------ #
 def test_registration_requires_a_valid_registration_token(flow, png_bytes, registered):
-    body = {"full_name": "A B", "hall_ticket_number": "21A91A0501", "college_id": str(flow.college.id),
-            "password": STRONG_PASSWORD, "confirm_password": STRONG_PASSWORD}
+    body = {
+        "full_name": "A B",
+        "hall_ticket_number": "21A91A0501",
+        "college_id": str(flow.college.id),
+        "password": STRONG_PASSWORD,
+        "confirm_password": STRONG_PASSWORD,
+    }
     for headers in ({}, auth_header("garbage"), auth_header(registered.access_token())):
         assert flow.client.post(f"{API}/register", json=body, headers=headers).status_code == 401
     assert flow.upload_id("garbage", png_bytes).status_code == 401
@@ -186,14 +217,22 @@ def test_id_upload_is_private_reencoded_and_keyed_server_side(flow, png_bytes, s
     assert flow.client.get(f"/static/{key}").status_code == 404
 
 
-@pytest.mark.parametrize("filename,content_type", [
-    ("id.gif", "image/gif"), ("id.pdf", "application/pdf"), ("id.png", "text/plain"), ("id", "image/png"),
-])
+@pytest.mark.parametrize(
+    "filename,content_type",
+    [
+        ("id.gif", "image/gif"),
+        ("id.pdf", "application/pdf"),
+        ("id.png", "text/plain"),
+        ("id", "image/png"),
+    ],
+)
 def test_id_upload_rejects_wrong_type(flow, png_bytes, filename, content_type):
     token = flow.registration_token()
     response = flow.upload_id(token, png_bytes, filename=filename, content_type=content_type)
     assert response.status_code == 422
-    assert response.json()["detail"]["message"] == "Please upload a PNG, JPG or JPEG image up to 5 MB."
+    assert (
+        response.json()["detail"]["message"] == "Please upload a PNG, JPG or JPEG image up to 5 MB."
+    )
 
 
 def test_id_upload_rejects_non_image_bytes_with_image_name(flow):
@@ -205,7 +244,12 @@ def test_id_upload_rejects_non_image_bytes_with_image_name(flow):
 def test_id_upload_rejects_oversize_and_tiny_images(flow, monkeypatch):
     token = flow.registration_token()
     monkeypatch.setattr(settings, "ID_CARD_MAX_SIZE_MB", 1)
-    assert flow.upload_id(token, b"\xff\xd8\xff" + b"0" * (1024 * 1024 + 10), "id.jpg", "image/jpeg").status_code == 422
+    assert (
+        flow.upload_id(
+            token, b"\xff\xd8\xff" + b"0" * (1024 * 1024 + 10), "id.jpg", "image/jpeg"
+        ).status_code
+        == 422
+    )
     assert flow.upload_id(token, make_image_bytes("PNG", size=(40, 40))).status_code == 422
 
 
@@ -232,7 +276,9 @@ def test_removing_id_deletes_object_and_clears_state(flow, png_bytes, storage, d
     token = flow.registration_token()
     flow.upload_id(token, png_bytes)
     key = db.execute(select(RegistrationSession)).scalar_one().id_card_storage_key
-    assert flow.client.delete(f"{API}/register/id-card", headers=auth_header(token)).status_code == 204
+    assert (
+        flow.client.delete(f"{API}/register/id-card", headers=auth_header(token)).status_code == 204
+    )
     with pytest.raises(FileNotFoundError):
         storage.download(storage_key=key)
     state = flow.client.get(f"{API}/register/session", headers=auth_header(token)).json()
@@ -270,8 +316,12 @@ def test_registration_response_and_audit_contain_no_secrets(flow, png_bytes, db)
         assert needle not in response.text
     events = db.execute(select(AuditLog)).scalars().all()
     actions = {e.action for e in events}
-    assert {"REGISTRATION_STARTED", "REGISTRATION_OTP_VERIFIED", "COLLEGE_ID_UPLOADED",
-            "REGISTRATION_COMPLETED"} <= actions
+    assert {
+        "REGISTRATION_STARTED",
+        "REGISTRATION_OTP_VERIFIED",
+        "COLLEGE_ID_UPLOADED",
+        "REGISTRATION_COMPLETED",
+    } <= actions
     dump = " ".join(f"{e.description} {e.entity_type}" for e in events)
     assert STRONG_PASSWORD not in dump and TEST_PHONE not in dump  # phone appears masked only
 
@@ -290,15 +340,25 @@ def test_valid_college_accepted_and_invalid_rejected(flow, png_bytes, db):
     db.commit()
     for bad in (str(uuid.uuid4()), str(inactive.id)):
         response = flow.register(token, college_id=bad)
-        assert response.status_code == 422 and response.json()["detail"]["code"] == "invalid_college"
+        assert (
+            response.status_code == 422 and response.json()["detail"]["code"] == "invalid_college"
+        )
         assert response.json()["detail"]["message"] == "Please select a valid college."
     assert _user_count(db) == 0
     assert flow.register(token).status_code == 201  # the session survived the failures
 
 
-@pytest.mark.parametrize("password", [
-    "Sh0rt!A", "alllowercase1!", "ALLUPPERCASE1!", "NoNumbers!!", "NoSpecial123", "x" * 129,
-])
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Sh0rt!A",
+        "alllowercase1!",
+        "ALLUPPERCASE1!",
+        "NoNumbers!!",
+        "NoSpecial123",
+        "x" * 129,
+    ],
+)
 def test_password_rules_enforced_on_backend(flow, png_bytes, db, password):
     token = flow.registration_token()
     flow.upload_id(token, png_bytes)
@@ -315,20 +375,33 @@ def test_password_mismatch_rejected(flow, png_bytes):
     assert response.status_code == 422 and "Passwords do not match." in response.text
 
 
-@pytest.mark.parametrize("field,value", [
-    ("full_name", "1"), ("full_name", "<b>x</b>"), ("hall_ticket_number", "  "), ("hall_ticket_number", "ab"),
-    ("hall_ticket_number", "bad ticket!"),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("full_name", "1"),
+        ("full_name", "<b>x</b>"),
+        ("hall_ticket_number", "  "),
+        ("hall_ticket_number", "ab"),
+        ("hall_ticket_number", "bad ticket!"),
+    ],
+)
 def test_student_details_validated(flow, png_bytes, field, value):
     token = flow.registration_token()
     flow.upload_id(token, png_bytes)
     assert flow.register(token, **{field: value}).status_code == 422
 
 
-@pytest.mark.parametrize("extra", [
-    {"is_verified": True}, {"verification_status": "VERIFIED"}, {"user_id": str(uuid.uuid4())},
-    {"password_hash": "x"}, {"created_at": "2020-01-01T00:00:00Z"}, {"phone": "+919000000000"},
-])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"is_verified": True},
+        {"verification_status": "VERIFIED"},
+        {"user_id": str(uuid.uuid4())},
+        {"password_hash": "x"},
+        {"created_at": "2020-01-01T00:00:00Z"},
+        {"phone": "+919000000000"},
+    ],
+)
 def test_client_cannot_supply_server_controlled_fields(flow, png_bytes, db, extra):
     token = flow.registration_token()
     flow.upload_id(token, png_bytes)
@@ -339,14 +412,18 @@ def test_client_cannot_supply_server_controlled_fields(flow, png_bytes, db, extr
 def test_duplicate_phone_is_rejected_after_otp_proof(flow, png_bytes, db):
     flow.full_registration(png_bytes)
     flow.client.post(f"{API}/send-otp", json={"phone": TEST_PHONE})
-    response = flow.client.post(f"{API}/verify-otp", json={
-        "phone": TEST_PHONE, "otp_code": flow.outbox.last_code(TEST_PHONE_E164)})
+    response = flow.client.post(
+        f"{API}/verify-otp",
+        json={"phone": TEST_PHONE, "otp_code": flow.outbox.last_code(TEST_PHONE_E164)},
+    )
     assert response.status_code == 409
     assert response.json()["detail"]["code"] == "account_exists"
     assert _user_count(db) == 1
 
 
-def test_duplicate_phone_race_at_final_step_leaves_one_user(flow, png_bytes, db, make_user, storage):
+def test_duplicate_phone_race_at_final_step_leaves_one_user(
+    flow, png_bytes, db, make_user, storage
+):
     token = flow.registration_token(OTHER_PHONE, OTHER_PHONE_E164)
     flow.upload_id(token, png_bytes)
     key = db.execute(select(RegistrationSession)).scalar_one().id_card_storage_key
@@ -358,13 +435,16 @@ def test_duplicate_phone_race_at_final_step_leaves_one_user(flow, png_bytes, db,
         storage.download(storage_key=key)  # orphaned evidence removed
 
 
-def test_registration_transaction_is_atomic_and_cleans_up_upload(flow, png_bytes, db, storage, monkeypatch):
+def test_registration_transaction_is_atomic_and_cleans_up_upload(
+    flow, png_bytes, db, storage, monkeypatch
+):
     token = flow.registration_token()
     flow.upload_id(token, png_bytes)
     key = db.execute(select(RegistrationSession)).scalar_one().id_card_storage_key
 
     def boom(*_args, **_kwargs):
         raise RuntimeError("simulated failure inside the registration transaction")
+
     monkeypatch.setattr("src.services.auth_service.log_event", boom)
 
     response = flow.register(token)

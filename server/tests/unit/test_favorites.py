@@ -14,8 +14,13 @@ def test_duplicate_favorite_rejected(db):
     db.add_all([seller, buyer, category])
     db.commit()
 
-    listing = Listing(seller_id=seller.id, category_id=category.id, title="Calculator",
-                       price=500, condition=ListingCondition.GOOD)
+    listing = Listing(
+        seller_id=seller.id,
+        category_id=category.id,
+        title="Calculator",
+        price=500,
+        condition=ListingCondition.GOOD,
+    )
     db.add(listing)
     db.commit()
 

@@ -19,7 +19,9 @@ router = APIRouter(tags=["reports"])
 
 
 @router.post(
-    "/reports", response_model=ReportOut, status_code=status.HTTP_201_CREATED,
+    "/reports",
+    response_model=ReportOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(report_limiter)],
 )
 def create_report(payload: ReportCreateRequest, db: DbSession, user: CurrentUser) -> ReportOut:
@@ -44,6 +46,10 @@ def admin_reports(
 
 @router.patch("/admin/reports/{report_id}", response_model=AdminReportOut)
 def admin_update_report(
-    report_id: uuid.UUID, payload: AdminReportUpdateRequest, db: DbSession, admin: AdminUser, request: Request
+    report_id: uuid.UUID,
+    payload: AdminReportUpdateRequest,
+    db: DbSession,
+    admin: AdminUser,
+    request: Request,
 ) -> AdminReportOut:
     return report_service.admin_update(db, admin, report_id, payload, request)

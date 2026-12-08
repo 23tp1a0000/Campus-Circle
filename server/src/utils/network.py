@@ -1,4 +1,5 @@
 """Request metadata helpers."""
+
 from typing import Optional
 
 from fastapi import Request

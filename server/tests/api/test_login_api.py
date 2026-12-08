@@ -8,7 +8,11 @@ from src.models.audit_log import AuditLog
 from src.models.login_session import LoginSession
 from src.models.user import User
 from tests.conftest import (
-    OTHER_PHONE, OTHER_PHONE_E164, STRONG_PASSWORD, TEST_PHONE, TEST_PHONE_E164, auth_header,
+    OTHER_PHONE,
+    OTHER_PHONE_E164,
+    STRONG_PASSWORD,
+    TEST_PHONE,
+    auth_header,
 )
 
 API = "/api/v1/auth"
@@ -20,10 +24,14 @@ def test_valid_login_issues_jwt_and_session(registered, db):
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"access_token", "token_type", "expires_in"}
-    assert body["token_type"] == "bearer" and body["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    assert (
+        body["token_type"] == "bearer"
+        and body["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    )
 
     user = db.execute(select(User)).scalar_one()
     claims = decode_access_token(body["access_token"])
+    assert claims is not None
     assert claims["sub"] == str(user.id) and claims["type"] == "access" and "exp" in claims
 
     session = db.execute(select(LoginSession)).scalar_one()
@@ -37,6 +45,7 @@ def test_valid_login_issues_jwt_and_session(registered, db):
 def test_raw_token_is_never_stored_in_the_database(registered, db):
     token = registered.login().json()["access_token"]
     claims = decode_access_token(token)
+    assert claims is not None
     row = db.execute(text("SELECT token_hash, device_info, ip_address FROM login_sessions")).one()
     joined = " ".join(str(v) for v in row)
     assert token not in joined and claims["jti"] not in joined
@@ -45,17 +54,25 @@ def test_raw_token_is_never_stored_in_the_database(registered, db):
 def test_login_response_and_profile_never_expose_secrets(registered):
     login = registered.login()
     assert "password" not in login.text and "$argon2" not in login.text
-    me = registered.client.get("/api/v1/users/me", headers=auth_header(login.json()["access_token"]))
+    me = registered.client.get(
+        "/api/v1/users/me", headers=auth_header(login.json()["access_token"])
+    )
     assert me.status_code == 200
     # The hall ticket number is a deliberate exception: /users/me is the
     # account owner's own profile response (see test_user_profile_api.py),
     # so it is shown there. Everything else stays out.
-    for forbidden in ("password_hash", "college_id_card_storage_key",
-                      "college_id_card_url", "verification/"):
+    for forbidden in (
+        "password_hash",
+        "college_id_card_storage_key",
+        "college_id_card_url",
+        "verification/",
+    ):
         assert forbidden not in me.text
     body = me.json()
     assert body["full_name"] == "Asha Test Student" and body["verification_status"] == "PENDING"
-    assert body["college"]["name"] == registered.college.name and body["username"].startswith("student_")
+    assert body["college"]["name"] == registered.college.name and body["username"].startswith(
+        "student_"
+    )
     assert body["hall_ticket_number"] == "21A91A0501"
 
 
@@ -79,10 +96,16 @@ def test_inactive_user_cannot_log_in_and_gets_generic_error(registered, db):
 def test_user_without_password_cannot_log_in(client, make_user):
     make_user(OTHER_PHONE_E164, "legacy_user", password="Ignored#1aB")
     from src.core.database import SessionLocal
+
     with SessionLocal() as s:
         s.execute(text("UPDATE users SET password_hash = NULL"))
         s.commit()
-    assert client.post(f"{API}/login", json={"phone": OTHER_PHONE, "password": "Ignored#1aB"}).status_code == 401
+    assert (
+        client.post(
+            f"{API}/login", json={"phone": OTHER_PHONE, "password": "Ignored#1aB"}
+        ).status_code
+        == 401
+    )
 
 
 def test_invalid_phone_format_is_a_validation_error(client):
@@ -136,7 +159,10 @@ def test_expired_or_tampered_sessions_are_rejected(registered, db):
     session.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     db.commit()
     assert registered.client.get("/api/v1/users/me", headers=auth_header(token)).status_code == 401
-    assert registered.client.get("/api/v1/users/me", headers=auth_header(token + "x")).status_code == 401
+    assert (
+        registered.client.get("/api/v1/users/me", headers=auth_header(token + "x")).status_code
+        == 401
+    )
     assert registered.client.get("/api/v1/users/me").status_code == 401
 
 

@@ -1,4 +1,5 @@
 """User reports about listings / students, and the admin moderation actions."""
+
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -34,10 +35,15 @@ def _user_name(db: Session, user_id: Optional[uuid.UUID]) -> Optional[str]:
 def _to_out(db: Session, report: Report) -> ReportOut:
     listing = db.get(Listing, report.listing_id) if report.listing_id else None
     return ReportOut(
-        id=report.id, reason=report.reason, description=report.description, status=report.status,
-        listing_id=report.listing_id, listing_title=listing.title if listing else None,
+        id=report.id,
+        reason=report.reason,
+        description=report.description,
+        status=report.status,
+        listing_id=report.listing_id,
+        listing_title=listing.title if listing else None,
         reported_user_id=report.reported_user_id,
-        reported_user_name=_user_name(db, report.reported_user_id), created_at=report.created_at,
+        reported_user_name=_user_name(db, report.reported_user_id),
+        created_at=report.created_at,
     )
 
 
@@ -60,7 +66,8 @@ def create_report(db: Session, reporter: User, payload: ReportCreateRequest) -> 
         ).first()
         if duplicate is not None:
             raise ConflictError(
-                "You've already reported this listing. Our team is reviewing it.", code="already_reported"
+                "You've already reported this listing. Our team is reviewing it.",
+                code="already_reported",
             )
     else:
         target = db.get(User, reported_user_id)
@@ -70,8 +77,12 @@ def create_report(db: Session, reporter: User, payload: ReportCreateRequest) -> 
             raise ValidationAppError("You can't report yourself.", code="self_report")
 
     report = Report(
-        reported_by=reporter.id, reported_user_id=reported_user_id, listing_id=payload.listing_id,
-        reason=payload.reason, description=payload.description, status=ReportStatus.PENDING,
+        reported_by=reporter.id,
+        reported_user_id=reported_user_id,
+        listing_id=payload.listing_id,
+        reason=payload.reason,
+        description=payload.description,
+        status=ReportStatus.PENDING,
     )
     db.add(report)
     db.commit()
@@ -80,9 +91,16 @@ def create_report(db: Session, reporter: User, payload: ReportCreateRequest) -> 
 
 
 def my_reports(db: Session, reporter: User) -> list[ReportOut]:
-    rows = db.execute(
-        select(Report).where(Report.reported_by == reporter.id).order_by(Report.created_at.desc()).limit(50)
-    ).scalars().all()
+    rows = (
+        db.execute(
+            select(Report)
+            .where(Report.reported_by == reporter.id)
+            .order_by(Report.created_at.desc())
+            .limit(50)
+        )
+        .scalars()
+        .all()
+    )
     return [_to_out(db, r) for r in rows]
 
 
@@ -98,16 +116,24 @@ def _to_admin_out(db: Session, report: Report) -> AdminReportOut:
     )
 
 
-def admin_list(db: Session, status: Optional[ReportStatus], limit: int, offset: int) -> AdminReportPageOut:
+def admin_list(
+    db: Session, status: Optional[ReportStatus], limit: int, offset: int
+) -> AdminReportPageOut:
     stmt = select(Report)
     if status is not None:
         stmt = stmt.where(Report.status == status)
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-    rows = db.execute(stmt.order_by(Report.created_at.desc()).offset(offset).limit(limit)).scalars().all()
+    rows = (
+        db.execute(stmt.order_by(Report.created_at.desc()).offset(offset).limit(limit))
+        .scalars()
+        .all()
+    )
     return AdminReportPageOut(items=[_to_admin_out(db, r) for r in rows], total=total)
 
 
-def admin_update(db: Session, admin: User, report_id: uuid.UUID, payload: AdminReportUpdateRequest, request) -> AdminReportOut:
+def admin_update(
+    db: Session, admin: User, report_id: uuid.UUID, payload: AdminReportUpdateRequest, request
+) -> AdminReportOut:
     report = db.get(Report, report_id)
     if report is None:
         raise NotFoundError("Report not found")
@@ -122,11 +148,25 @@ def admin_update(db: Session, admin: User, report_id: uuid.UUID, payload: AdminR
         listing = db.get(Listing, report.listing_id)
         if listing is not None and listing.status != ListingStatus.REMOVED:
             listing.status = ListingStatus.REMOVED
-            log_event(db, "LISTING_REMOVED_BY_ADMIN", request=request, user_id=admin.id,
-                      entity_type="listing", entity_id=listing.id, description=f"Removed after report {report.id}")
+            log_event(
+                db,
+                "LISTING_REMOVED_BY_ADMIN",
+                request=request,
+                user_id=admin.id,
+                entity_type="listing",
+                entity_id=listing.id,
+                description=f"Removed after report {report.id}",
+            )
 
-    log_event(db, "REPORT_REVIEWED", request=request, user_id=admin.id,
-              entity_type="report", entity_id=report.id, description=f"Status set to {payload.status.value}")
+    log_event(
+        db,
+        "REPORT_REVIEWED",
+        request=request,
+        user_id=admin.id,
+        entity_type="report",
+        entity_id=report.id,
+        description=f"Status set to {payload.status.value}",
+    )
     notify(
         db,
         recipient_id=report.reported_by,

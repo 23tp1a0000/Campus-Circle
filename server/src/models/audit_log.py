@@ -1,11 +1,12 @@
 import uuid
 from typing import Optional
-from sqlalchemy import ForeignKey, Index, String, Text
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
 
 # Never store passwords, raw tokens, secrets, or OTP values here.
 class AuditLog(Base, UUIDPrimaryKeyMixin, TimestampMixin):

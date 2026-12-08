@@ -8,6 +8,7 @@ WebP signatures, fully decoded with Pillow, EXIF-rotated, downscaled to at most
 Re-encoding drops EXIF/GPS metadata and any hidden payload. The stored name is
 always server-generated.
 """
+
 import io
 import os
 

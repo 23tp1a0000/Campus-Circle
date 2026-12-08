@@ -5,6 +5,7 @@ details + private college-ID upload + password), login/logout with revocable
 sessions, and OTP-based password reset. Marketplace listings, favorites, buyer/seller chat, notifications and reports
 are implemented; offers and blocks follow the same pattern.
 """
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -74,12 +75,18 @@ def favicon():
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
     """Compact 422 body. The default handler echoes each rejected `input` back,
     which would return submitted passwords/OTPs in the response — so it is dropped."""
     errors = []
     for error in exc.errors():
-        location = [str(part) for part in error.get("loc", ()) if part not in ("body", "query", "path", "form")]
+        location = [
+            str(part)
+            for part in error.get("loc", ())
+            if part not in ("body", "query", "path", "form")
+        ]
         message = str(error.get("msg", "Invalid value")).removeprefix("Value error, ")
         errors.append({"field": ".".join(location) or None, "message": message})
     return JSONResponse(status_code=422, content={"detail": errors})

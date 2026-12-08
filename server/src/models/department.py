@@ -1,18 +1,21 @@
 import uuid
 from typing import Optional
-from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, Boolean, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Department(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "departments"
 
     college_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("colleges.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("colleges.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     code: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)

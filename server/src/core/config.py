@@ -3,6 +3,7 @@ Centralized application configuration.
 All values are read from environment variables (.env in development).
 Never hard-code secrets here.
 """
+
 from functools import lru_cache
 from typing import List
 from urllib.parse import urlsplit, urlunsplit
@@ -107,7 +108,9 @@ class Settings(BaseSettings):
             else:
                 continue
             netloc = f"{host}:{parsed.port}" if parsed.port else host
-            aliases.append(urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment)))
+            aliases.append(
+                urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+            )
 
         return list(dict.fromkeys([*origins, *aliases]))
 

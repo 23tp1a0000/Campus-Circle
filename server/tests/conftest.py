@@ -10,21 +10,25 @@ TEST_DATABASE_URL, or DATABASE_URL, e.g.
 Everything below (users, phones, OTPs, passwords, colleges) is synthetic test
 data and exists only in this package.
 """
+
 import io
 import os
+from collections.abc import Generator
 from pathlib import Path
 
 # Must happen before any `src` import so the engine/settings pick these up.
 if os.environ.get("TEST_DATABASE_URL"):
     os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
-os.environ.update({
-    "APP_ENV": "test",
-    "SECRET_KEY": "test-only-secret-key-0123456789-abcdefghijklmnop",
-    "RATE_LIMIT_ENABLED": "false",
-    "OTP_RESEND_COOLDOWN_SECONDS": "0",
-    "OTP_MAX_SENDS_PER_HOUR": "1000",
-    "OTP_PROVIDER": "development",
-})
+os.environ.update(
+    {
+        "APP_ENV": "test",
+        "SECRET_KEY": "test-only-secret-key-0123456789-abcdefghijklmnop",
+        "RATE_LIMIT_ENABLED": "false",
+        "OTP_RESEND_COOLDOWN_SECONDS": "0",
+        "OTP_MAX_SENDS_PER_HOUR": "1000",
+        "OTP_PROVIDER": "development",
+    }
+)
 
 import pytest
 from alembic import command
@@ -92,7 +96,7 @@ def _clean_tables():
 
 
 @pytest.fixture
-def db() -> Session:
+def db() -> Generator[Session, None, None]:
     session = SessionLocal()
     try:
         yield session
@@ -136,8 +140,14 @@ def outbox(monkeypatch) -> OTPOutbox:
 
 @pytest.fixture
 def college(db) -> College:
-    row = College(name="Test College of Engineering", short_name="TCE", city="Testville",
-                  state="Test State", country="India", is_active=True)
+    row = College(
+        name="Test College of Engineering",
+        short_name="TCE",
+        city="Testville",
+        state="Test State",
+        country="India",
+        is_active=True,
+    )
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -168,7 +178,9 @@ def other_college_department(db) -> Department:
 
 def make_image_bytes(fmt: str = "PNG", size=(640, 400), mode="RGB") -> bytes:
     buffer = io.BytesIO()
-    Image.new(mode, size, (30, 90, 200) if mode == "RGB" else (30, 90, 200, 255)).save(buffer, format=fmt)
+    Image.new(mode, size, (30, 90, 200) if mode == "RGB" else (30, 90, 200, 255)).save(
+        buffer, format=fmt
+    )
     return buffer.getvalue()
 
 
@@ -191,7 +203,9 @@ class Flow:
     def registration_token(self, phone=TEST_PHONE, e164=TEST_PHONE_E164) -> str:
         assert self.client.post("/api/v1/auth/send-otp", json={"phone": phone}).status_code == 200
         response = self.client.post(
-            "/api/v1/auth/verify-otp", json={"phone": phone, "otp_code": self.outbox.last_code(e164)})
+            "/api/v1/auth/verify-otp",
+            json={"phone": phone, "otp_code": self.outbox.last_code(e164)},
+        )
         assert response.status_code == 200, response.text
         return response.json()["registration_token"]
 
@@ -212,7 +226,8 @@ class Flow:
         }
         body.update(overrides)
         return self.client.post(
-            "/api/v1/auth/register", json=body, headers={"Authorization": f"Bearer {token}"})
+            "/api/v1/auth/register", json=body, headers={"Authorization": f"Bearer {token}"}
+        )
 
     def full_registration(self, png: bytes, phone=TEST_PHONE, e164=TEST_PHONE_E164, **overrides):
         token = self.registration_token(phone, e164)
@@ -255,4 +270,5 @@ def make_user(db):
         db.commit()
         db.refresh(user)
         return user
+
     return _make

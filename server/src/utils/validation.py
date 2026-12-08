@@ -3,6 +3,7 @@
 The frontend mirrors these rules for instant feedback, but this module is the
 authority — nothing the browser claims is trusted.
 """
+
 import re
 
 PHONE_ERROR = "Please enter a valid mobile number."

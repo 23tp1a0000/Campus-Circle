@@ -3,6 +3,7 @@
 Used directly and as a FastAPI dependency (``Depends(get_storage_service)``).
 The instance is cached so a single backend is shared for the process lifetime.
 """
+
 from __future__ import annotations
 
 from functools import lru_cache

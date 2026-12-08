@@ -1,9 +1,9 @@
 """Model-level constraint tests: unique, check, and self-reference guards."""
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from src.models.category import Category
-from src.models.college import College
 from src.models.user import User
 from src.models.user_follow import UserFollow
 

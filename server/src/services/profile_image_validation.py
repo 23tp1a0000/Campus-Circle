@@ -7,6 +7,7 @@ square and re-encoded as a plain JPEG. Re-encoding drops EXIF/GPS metadata and
 anything hidden in the original file. The stored filename is always generated
 by the server, never taken from the upload.
 """
+
 import io
 import os
 
@@ -31,9 +32,7 @@ Image.MAX_IMAGE_PIXELS = MAX_DECODED_PIXELS  # decompression-bomb guard
 
 
 def _invalid_format() -> ValidationAppError:
-    return ValidationAppError(
-        "Please upload a JPG, PNG or WebP image.", code="invalid_image_type"
-    )
+    return ValidationAppError("Please upload a JPG, PNG or WebP image.", code="invalid_image_type")
 
 
 def _too_large() -> ValidationAppError:

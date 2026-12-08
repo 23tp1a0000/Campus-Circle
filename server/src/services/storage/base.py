@@ -4,6 +4,7 @@ All backends (local + S3) route keys through :func:`validate_storage_key` so a
 malicious or buggy caller cannot escape the storage root / bucket prefix with
 ``..`` segments, absolute paths or backslashes.
 """
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

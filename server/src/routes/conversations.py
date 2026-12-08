@@ -34,21 +34,28 @@ def unread_message_count(db: DbSession, user: CurrentUser) -> UnreadCountOut:
 
 
 @router.post("", response_model=ConversationOut, status_code=status.HTTP_200_OK)
-def start_conversation(payload: ConversationCreateRequest, db: DbSession, user: CurrentUser) -> ConversationOut:
+def start_conversation(
+    payload: ConversationCreateRequest, db: DbSession, user: CurrentUser
+) -> ConversationOut:
     """Open (or reuse / un-hide) the conversation between the caller and a student or listing's seller."""
     if not payload.listing_id and not payload.user_id:
         raise ValidationAppError("A listing or recipient student is required.")
-    conversation_id = messaging_service.start_conversation(db, user, listing_id=payload.listing_id, user_id=payload.user_id)
+    conversation_id = messaging_service.start_conversation(
+        db, user, listing_id=payload.listing_id, user_id=payload.user_id
+    )
     return messaging_service.one_conversation(db, user, conversation_id)
 
 
 @router.get("/{conversation_id}", response_model=ConversationOut)
-def read_conversation(conversation_id: uuid.UUID, db: DbSession, user: CurrentUser) -> ConversationOut:
+def read_conversation(
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser
+) -> ConversationOut:
     return messaging_service.one_conversation(db, user, conversation_id)
 
 
 @router.delete(
-    "/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT,
+    "/{conversation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(message_delete_limiter)],
 )
 def delete_conversation(conversation_id: uuid.UUID, db: DbSession, user: CurrentUser) -> Response:
@@ -57,13 +64,25 @@ def delete_conversation(conversation_id: uuid.UUID, db: DbSession, user: Current
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{conversation_id}/mute", response_model=ConversationOut, dependencies=[Depends(chat_manage_limiter)])
-def mute_conversation(conversation_id: uuid.UUID, db: DbSession, user: CurrentUser) -> ConversationOut:
+@router.post(
+    "/{conversation_id}/mute",
+    response_model=ConversationOut,
+    dependencies=[Depends(chat_manage_limiter)],
+)
+def mute_conversation(
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser
+) -> ConversationOut:
     return messaging_service.set_muted(db, user, conversation_id, True)
 
 
-@router.delete("/{conversation_id}/mute", response_model=ConversationOut, dependencies=[Depends(chat_manage_limiter)])
-def unmute_conversation(conversation_id: uuid.UUID, db: DbSession, user: CurrentUser) -> ConversationOut:
+@router.delete(
+    "/{conversation_id}/mute",
+    response_model=ConversationOut,
+    dependencies=[Depends(chat_manage_limiter)],
+)
+def unmute_conversation(
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser
+) -> ConversationOut:
     return messaging_service.set_muted(db, user, conversation_id, False)
 
 
@@ -73,13 +92,17 @@ def read_messages(
     db: DbSession,
     user: CurrentUser,
     after: Optional[datetime] = Query(
-        default=None, description="Only messages created or changed (unsent / seen) after this timestamp"),
+        default=None,
+        description="Only messages created or changed (unsent / seen) after this timestamp",
+    ),
 ) -> list[MessageOut]:
     return messaging_service.list_messages(db, user, conversation_id, after=after)
 
 
 @router.post(
-    "/{conversation_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED,
+    "/{conversation_id}/messages",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(message_limiter)],
 )
 def post_message(
@@ -105,17 +128,24 @@ def post_message_attachment(
     return messaging_service.send_attachment(db, user, conversation_id, file, kind, storage)
 
 
-@router.get("/{conversation_id}/messages/{message_id}/media",
-             dependencies=[Depends(message_limiter)])
+@router.get(
+    "/{conversation_id}/messages/{message_id}/media", dependencies=[Depends(message_limiter)]
+)
 def read_message_attachment(
-    conversation_id: uuid.UUID, message_id: uuid.UUID, db: DbSession, user: CurrentUser, storage: Storage
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    db: DbSession,
+    user: CurrentUser,
+    storage: Storage,
 ) -> Response:
     key, content_type = messaging_service.message_attachment(db, user, conversation_id, message_id)
     try:
         content = storage.download(key)
     except (FileNotFoundError, ValueError):
         raise NotFoundError("Attachment not found")
-    return Response(content, media_type=content_type, headers={"Cache-Control": "private, no-store"})
+    return Response(
+        content, media_type=content_type, headers={"Cache-Control": "private, no-store"}
+    )
 
 
 @router.delete(
@@ -140,6 +170,8 @@ def delete_message(
 
 
 @router.post("/{conversation_id}/read", response_model=UnreadCountOut)
-def mark_conversation_read(conversation_id: uuid.UUID, db: DbSession, user: CurrentUser) -> UnreadCountOut:
+def mark_conversation_read(
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser
+) -> UnreadCountOut:
     messaging_service.mark_read(db, user, conversation_id)
     return UnreadCountOut(unread=messaging_service.unread_total(db, user.id))

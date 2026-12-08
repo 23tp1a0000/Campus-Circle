@@ -3,13 +3,23 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import (
+    UUID,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class ListingCondition(str, enum.Enum):
@@ -36,7 +46,10 @@ class Listing(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     category_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
     )
 
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -48,15 +61,22 @@ class Listing(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     location: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     status: Mapped[ListingStatus] = mapped_column(
-        SAEnum(ListingStatus, name="listing_status"), default=ListingStatus.DRAFT, nullable=False, index=True
+        SAEnum(ListingStatus, name="listing_status"),
+        default=ListingStatus.DRAFT,
+        nullable=False,
+        index=True,
     )
     views_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     seller = relationship("User", back_populates="listings")
     category = relationship("Category", back_populates="listings")
-    media = relationship("ListingMedia", back_populates="listing", cascade="all, delete-orphan",
-                          order_by="ListingMedia.display_order")
+    media = relationship(
+        "ListingMedia",
+        back_populates="listing",
+        cascade="all, delete-orphan",
+        order_by="ListingMedia.display_order",
+    )
     favorites = relationship("Favorite", back_populates="listing", cascade="all, delete-orphan")
     comments = relationship("Comment", back_populates="listing", cascade="all, delete-orphan")
     offers = relationship("Offer", back_populates="listing", cascade="all, delete-orphan")

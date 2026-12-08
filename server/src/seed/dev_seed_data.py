@@ -6,8 +6,18 @@ seed and the runner refuses to load them when APP_ENV=production.
 """
 
 DEV_COLLEGES = [
-    {"name": "Example Engineering College", "short_name": "EEC", "city": "Hyderabad",
-     "state": "Telangana", "country": "India"},
-    {"name": "Example University", "short_name": "EU", "city": "Hyderabad",
-     "state": "Telangana", "country": "India"},
+    {
+        "name": "Example Engineering College",
+        "short_name": "EEC",
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "country": "India",
+    },
+    {
+        "name": "Example University",
+        "short_name": "EU",
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "country": "India",
+    },
 ]

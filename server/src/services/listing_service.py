@@ -7,14 +7,15 @@ not visible to the caller is reported as 404 — never 403 — so the API does n
 reveal that a hidden listing exists. Owners can always see their own listings
 (any status except REMOVED, a soft delete that is gone for everybody).
 """
+
 import re
 import uuid
 from collections import Counter
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import UploadFile
-from sqlalchemy import Select, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from src.core.config import settings
@@ -50,7 +51,9 @@ MAX_PAGE_SIZE = 48
 PUBLIC_PROFILE_LISTINGS = 24
 _MEDIA_FILENAME = re.compile(r"^[0-9a-f]{32}\.jpg$")
 
-SORTS = {
+# Each entry is a tuple of ORDER BY expressions; explicit typing keeps mypy happy
+# about splatting it into Select.order_by().
+SORTS: dict[str, tuple[ColumnElement[Any], ...]] = {
     "newest": (Listing.created_at.desc(), Listing.id.desc()),
     "oldest": (Listing.created_at.asc(), Listing.id.asc()),
     "price_asc": (Listing.price.asc(), Listing.created_at.desc()),
@@ -94,9 +97,12 @@ def _favorited_ids(db: Session, viewer: User, listings: list[Listing]) -> set[uu
     return set(
         db.execute(
             select(Favorite.listing_id).where(
-                Favorite.user_id == viewer.id, Favorite.listing_id.in_([l.id for l in listings])
+                Favorite.user_id == viewer.id,
+                Favorite.listing_id.in_([item.id for item in listings]),
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
 
 
@@ -165,7 +171,10 @@ def search_marketplace(
     if term:
         pattern = f"%{_escape_like(term[:100])}%"
         filters.append(
-            or_(Listing.title.ilike(pattern, escape="\\"), Listing.description.ilike(pattern, escape="\\"))
+            or_(
+                Listing.title.ilike(pattern, escape="\\"),
+                Listing.description.ilike(pattern, escape="\\"),
+            )
         )
     if category_id is not None:
         filters.append(Listing.category_id == category_id)
@@ -177,11 +186,17 @@ def search_marketplace(
         filters.append(Listing.price <= max_price)
 
     base = _same_campus(select(Listing).where(and_(*filters)), viewer)
-    total = db.execute(select(func.count()).select_from(base.order_by(None).subquery())).scalar_one()
+    total = db.execute(
+        select(func.count()).select_from(base.order_by(None).subquery())
+    ).scalar_one()
     order = SORTS.get(sort, SORTS["newest"])
-    rows = db.execute(
-        _with_card_loads(base).order_by(*order).offset((page - 1) * page_size).limit(page_size)
-    ).scalars().all()
+    rows = (
+        db.execute(
+            _with_card_loads(base).order_by(*order).offset((page - 1) * page_size).limit(page_size)
+        )
+        .scalars()
+        .all()
+    )
     return ListingPageOut(
         items=_cards(db, viewer, list(rows)),
         total=total,
@@ -202,11 +217,15 @@ def related_listings(
         ),
         viewer,
     )
-    candidates = db.execute(
-        _with_card_loads(candidates_query)
-        .order_by(Listing.views_count.desc(), Listing.created_at.desc(), Listing.id.desc())
-        .limit(500)
-    ).scalars().all()
+    candidates = (
+        db.execute(
+            _with_card_loads(candidates_query)
+            .order_by(Listing.views_count.desc(), Listing.created_at.desc(), Listing.id.desc())
+            .limit(500)
+        )
+        .scalars()
+        .all()
+    )
     if not candidates:
         return []
 
@@ -218,7 +237,9 @@ def related_listings(
                 Favorite.user_id == viewer.id,
                 Listing.status == ListingStatus.ACTIVE,
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     words = re.compile(r"[a-z0-9]{3,}")
     ignored = {"and", "for", "the", "with", "new", "used"}
@@ -234,8 +255,12 @@ def related_listings(
         shared = len(target_words & candidate_words)
         union = len(target_words | candidate_words)
         title_similarity = shared / union if union else 0.0
-        price_similarity = 1.0 if target_price == 0 and float(candidate.price) == 0 else (
-            max(0.0, 1.0 - abs(float(candidate.price) - target_price) / max(target_price, 1.0))
+        price_similarity = (
+            1.0
+            if target_price == 0 and float(candidate.price) == 0
+            else (
+                max(0.0, 1.0 - abs(float(candidate.price) - target_price) / max(target_price, 1.0))
+            )
         )
         popularity = min(candidate.views_count, 100) / 100
         rank = (
@@ -252,15 +277,21 @@ def related_listings(
     return _cards(db, viewer, ranked)
 
 
-def my_listings(db: Session, owner: User, status: Optional[ListingStatus] = None) -> list[ListingCardOut]:
-    stmt = select(Listing).where(Listing.seller_id == owner.id, Listing.status != ListingStatus.REMOVED)
+def my_listings(
+    db: Session, owner: User, status: Optional[ListingStatus] = None
+) -> list[ListingCardOut]:
+    stmt = select(Listing).where(
+        Listing.seller_id == owner.id, Listing.status != ListingStatus.REMOVED
+    )
     if status is not None:
         stmt = stmt.where(Listing.status == status)
     rows = db.execute(_with_card_loads(stmt).order_by(Listing.created_at.desc())).scalars().all()
     return _cards(db, owner, list(rows))
 
 
-def listing_detail(db: Session, viewer: User, listing: Listing, *, count_view: bool) -> ListingDetailOut:
+def listing_detail(
+    db: Session, viewer: User, listing: Listing, *, count_view: bool
+) -> ListingDetailOut:
     is_owner = listing.seller_id == viewer.id
     if count_view and not is_owner:
         # Keep updated_at as-is: "selling fast" relies on it for SOLD rows.
@@ -275,9 +306,14 @@ def listing_detail(db: Session, viewer: User, listing: Listing, *, count_view: b
     favorites_count = db.execute(
         select(func.count(Favorite.id)).where(Favorite.listing_id == listing.id)
     ).scalar_one()
-    is_favorited = db.execute(
-        select(Favorite.id).where(Favorite.listing_id == listing.id, Favorite.user_id == viewer.id)
-    ).first() is not None
+    is_favorited = (
+        db.execute(
+            select(Favorite.id).where(
+                Favorite.listing_id == listing.id, Favorite.user_id == viewer.id
+            )
+        ).first()
+        is not None
+    )
     seller_active = db.execute(
         select(func.count(Listing.id)).where(
             Listing.seller_id == listing.seller_id, Listing.status == ListingStatus.ACTIVE
@@ -287,11 +323,18 @@ def listing_detail(db: Session, viewer: User, listing: Listing, *, count_view: b
     conversation_id = None
     if not is_owner:
         mine = select(ConversationParticipant.conversation_id).where(
-            ConversationParticipant.user_id == viewer.id, ConversationParticipant.hidden_at.is_(None)
+            ConversationParticipant.user_id == viewer.id,
+            ConversationParticipant.hidden_at.is_(None),
         )
-        conversation_id = db.execute(
-            select(Conversation.id).where(Conversation.listing_id == listing.id, Conversation.id.in_(mine))
-        ).scalars().first()
+        conversation_id = (
+            db.execute(
+                select(Conversation.id).where(
+                    Conversation.listing_id == listing.id, Conversation.id.in_(mine)
+                )
+            )
+            .scalars()
+            .first()
+        )
 
     seller = listing.seller
     return ListingDetailOut(
@@ -306,7 +349,9 @@ def listing_detail(db: Session, viewer: User, listing: Listing, *, count_view: b
         category_id=listing.category_id,
         category_name=listing.category.name if listing.category else None,
         media=[
-            ListingMediaOut(id=m.id, url=m.media_url, is_primary=m.is_primary, display_order=m.display_order)
+            ListingMediaOut(
+                id=m.id, url=m.media_url, is_primary=m.is_primary, display_order=m.display_order
+            )
             for m in listing.media
         ],
         seller=ListingSellerDetailOut(
@@ -343,7 +388,12 @@ def _delete_quietly(storage: StorageService, key: str) -> None:
 
 
 def _store_images(
-    db: Session, storage: StorageService, listing: Listing, uploads: list[UploadFile], *, first_is_primary: bool
+    db: Session,
+    storage: StorageService,
+    listing: Listing,
+    uploads: list[UploadFile],
+    *,
+    first_is_primary: bool,
 ) -> list[str]:
     """Validate, upload and attach images; returns written storage keys so the caller
     can delete them if the surrounding DB transaction fails."""
@@ -354,7 +404,9 @@ def _store_images(
         for offset, image in enumerate(validated):
             filename = f"{uuid.uuid4().hex}.jpg"  # server-generated, never client-supplied
             key = media_storage_key(listing.id, filename)
-            storage.upload(file_bytes=image.content, storage_key=key, content_type=image.content_type)
+            storage.upload(
+                file_bytes=image.content, storage_key=key, content_type=image.content_type
+            )
             keys.append(key)
             db.add(
                 ListingMedia(
@@ -376,12 +428,17 @@ def _store_images(
 
 
 def create_listing(
-    db: Session, seller: User, data: ListingCreateData, uploads: list[UploadFile], storage: StorageService
+    db: Session,
+    seller: User,
+    data: ListingCreateData,
+    uploads: list[UploadFile],
+    storage: StorageService,
 ) -> Listing:
     _require_active_category(db, data.category_id)
     if len(uploads) > MAX_IMAGES_PER_LISTING:
         raise ValidationAppError(
-            f"You can add up to {MAX_IMAGES_PER_LISTING} photos per listing.", code="too_many_images"
+            f"You can add up to {MAX_IMAGES_PER_LISTING} photos per listing.",
+            code="too_many_images",
         )
     # Validate every image before touching the database so a bad file leaves nothing behind.
     for upload in uploads:
@@ -406,7 +463,9 @@ def create_listing(
     keys: list[str] = []
     try:
         keys = _store_images(db, storage, listing, uploads, first_is_primary=True)
-        db.add(UserActivity(user_id=seller.id, activity_type="listing_created", listing_id=listing.id))
+        db.add(
+            UserActivity(user_id=seller.id, activity_type="listing_created", listing_id=listing.id)
+        )
         db.commit()
     except Exception:
         db.rollback()
@@ -416,14 +475,18 @@ def create_listing(
     return get_owned_listing(db, seller, listing.id)
 
 
-def update_listing(db: Session, owner: User, listing: Listing, payload: ListingUpdateRequest) -> Listing:
+def update_listing(
+    db: Session, owner: User, listing: Listing, payload: ListingUpdateRequest
+) -> Listing:
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         return listing
 
     for required in ("title", "price", "condition", "category_id", "negotiable"):
         if required in changes and changes[required] is None:
-            raise ValidationAppError(f"{required.replace('_', ' ').capitalize()} cannot be empty.", code="required_field")
+            raise ValidationAppError(
+                f"{required.replace('_', ' ').capitalize()} cannot be empty.", code="required_field"
+            )
     if "category_id" in changes:
         _require_active_category(db, changes["category_id"])
 
@@ -435,7 +498,11 @@ def update_listing(db: Session, owner: User, listing: Listing, payload: ListingU
             raise ValidationAppError("Choose Active, Reserved or Sold.", code="invalid_status")
         if new_status != listing.status:
             if new_status == ListingStatus.SOLD:
-                db.add(UserActivity(user_id=owner.id, activity_type="listing_sold", listing_id=listing.id))
+                db.add(
+                    UserActivity(
+                        user_id=owner.id, activity_type="listing_sold", listing_id=listing.id
+                    )
+                )
             listing.status = new_status
 
     for field, value in changes.items():
@@ -509,27 +576,44 @@ def public_profile(db: Session, viewer: User, user_id: uuid.UUID) -> PublicProfi
     if (
         target is None
         or not target.is_active
-        or (viewer.college_id is not None and target.college_id != viewer.college_id and target.id != viewer.id)
+        or (
+            viewer.college_id is not None
+            and target.college_id != viewer.college_id
+            and target.id != viewer.id
+        )
     ):
         raise NotFoundError("Student not found")
 
-    counts = dict(
+    counts: dict[ListingStatus, int] = dict(
         db.execute(
             select(Listing.status, func.count(Listing.id))
-            .where(Listing.seller_id == target.id, Listing.status.in_((ListingStatus.ACTIVE, ListingStatus.SOLD)))
+            .where(
+                Listing.seller_id == target.id,
+                Listing.status.in_((ListingStatus.ACTIVE, ListingStatus.SOLD)),
+            )
             .group_by(Listing.status)
-        ).all()
+        )
+        .tuples()
+        .all()
     )
     ratings_count, rating_avg = db.execute(
-        select(func.count(Review.id), func.avg(Review.rating)).where(Review.reviewed_user_id == target.id)
-    ).one()
-    active = db.execute(
-        _with_card_loads(
-            select(Listing).where(Listing.seller_id == target.id, Listing.status == ListingStatus.ACTIVE)
+        select(func.count(Review.id), func.avg(Review.rating)).where(
+            Review.reviewed_user_id == target.id
         )
-        .order_by(Listing.created_at.desc())
-        .limit(PUBLIC_PROFILE_LISTINGS)
-    ).scalars().all()
+    ).one()
+    active = (
+        db.execute(
+            _with_card_loads(
+                select(Listing).where(
+                    Listing.seller_id == target.id, Listing.status == ListingStatus.ACTIVE
+                )
+            )
+            .order_by(Listing.created_at.desc())
+            .limit(PUBLIC_PROFILE_LISTINGS)
+        )
+        .scalars()
+        .all()
+    )
 
     return PublicProfileOut(
         id=target.id,

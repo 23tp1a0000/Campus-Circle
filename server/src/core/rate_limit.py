@@ -6,6 +6,7 @@ Per-phone OTP throttling and login lockouts are enforced separately in
 PostgreSQL (see otp_service / auth_service) so they hold across processes.
 For multi-instance deployments also enforce limits at the gateway/proxy.
 """
+
 import threading
 import time
 from collections import defaultdict, deque
@@ -46,7 +47,9 @@ class SlidingWindowLimiter:
                 )
             hits.append(now)
             if len(self._hits) > 10_000:  # bound memory under address churn
-                for stale in [k for k, v in self._hits.items() if not v or now - v[-1] > self.window]:
+                for stale in [
+                    k for k, v in self._hits.items() if not v or now - v[-1] > self.window
+                ]:
                     del self._hits[stale]
 
     def reset(self) -> None:
