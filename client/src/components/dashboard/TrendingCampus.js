@@ -1,32 +1,52 @@
 import { Link } from 'react-router-dom';
-import { BookmarkIcon, ClockIcon, BoltIcon, TagIcon } from '../icons';
+import { BookmarkIcon, ClockIcon, BoltIcon, TagIcon, ArrowRightIcon } from '../icons';
 
 const TILES = [
-  { key: 'most_saved', Icon: BookmarkIcon },
-  { key: 'recently_added', Icon: ClockIcon },
-  { key: 'selling_fast', Icon: BoltIcon },
-  { key: 'best_deals', Icon: TagIcon },
+  { key: 'most_saved', Icon: BookmarkIcon, tone: 'violet' },
+  { key: 'recently_added', Icon: ClockIcon, tone: 'blue' },
+  { key: 'selling_fast', Icon: BoltIcon, tone: 'amber' },
+  { key: 'best_deals', Icon: TagIcon, tone: 'teal' },
 ];
 
+/**
+ * Trending as a single compact strip. Rendered in the rail when there is room,
+ * otherwise it stacks — it is deliberately lighter than the main panels.
+ */
 export default function TrendingCampus({ trending }) {
   return (
-    <section className="cc-db-section cc-ui-card">
-      <div className="cc-db-sec-head">
-        <div><h2>Trending on campus</h2><p>What&rsquo;s hot right now in your community.</p></div>
-        <Link to="/marketplace" className="cc-db-link">Explore →</Link>
+    <section className="cc-db-panel cc-db-trending-panel" aria-labelledby="cc-db-trend-title">
+      <div className="cc-db-panel-head">
+        <div>
+          <h2 id="cc-db-trend-title">Trending on campus</h2>
+        </div>
+        <Link to="/marketplace" className="cc-db-panel-link">Explore</Link>
       </div>
-      <div className="cc-db-trending">
-        {TILES.map(({ key, Icon }) => {
+
+      <ul className="cc-db-trending">
+        {TILES.map(({ key, Icon, tone }) => {
           const m = trending?.[key];
+          const available = Boolean(m?.available);
           return (
-            <div className="cc-db-trend" key={key}>
-              <span className="cc-db-cat-icon" aria-hidden="true"><Icon width={18} height={18} /></span>
-              <strong>{m?.label || key.replace('_', ' ')}</strong>
-              <span>{m?.available ? `${m.value} items` : 'Not enough data yet'}</span>
-            </div>
+            <li className={`cc-db-trend tone-${tone}${available ? '' : ' is-empty'}`} key={key}>
+              <span className="cc-db-trend-icon" aria-hidden="true">
+                <Icon width={16} height={16} />
+              </span>
+              <span className="cc-db-trend-body">
+                <strong>{m?.label || key.replace(/_/g, ' ')}</strong>
+                <span className="cc-db-trend-hint">
+                  {available ? `${m.value} items` : 'Not enough data yet'}
+                </span>
+              </span>
+              {available && <span className="cc-db-trend-value">{m.value}</span>}
+              {!available && (
+                <span className="cc-db-trend-cta" aria-hidden="true">
+                  <ArrowRightIcon width={13} height={13} />
+                </span>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

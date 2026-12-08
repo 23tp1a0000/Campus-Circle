@@ -419,3 +419,87 @@ console errors. Mobile (390×844) re-checked after fixing a dropped
 | `/tmp/full_e2e.py` | **23 / 23** |
 | `/tmp/e2e_api.py` | **42 / 42** |
 | 11 public routes | all clean, zero console errors |
+
+## 9. Post-login Home Dashboard redesign
+
+### 9.1 The problem with the old screen
+
+The dashboard a student landed on after logging in was *correct* but read as
+generic: a static photo band with no data in it, a stack of equally-weighted
+cards, category chips that truncated to "Academic Equipment" / "Dr…" with no
+spacing, trending tiles clipped to "Most Saved" / "Best…", and a large dead
+area under the fold. It also mixed two competing card systems
+(`.cc-ui-card` and `.cc-db-*`), so nothing looked like it belonged together.
+
+### 9.2 Layout intent
+
+The page now answers **"what needs me?"** before it shows anything to browse.
+
+| Row | Content |
+|---|---|
+| 1 | Hero: time-aware greeting, gradient headline, two CTAs, and a live **snapshot card** (identity, verification, own listings / campus items / students, profile strength) |
+| 2 | Four (optionally five) metric cards — active listings, items sold, unread messages, saved items, notifications |
+| 3 | Verification banner, rendered **only** when the student actually needs to act |
+| 4 | Two columns: browsing content (`1fr`) — categories, featured listings — beside a personal rail (`340px`) — campus, profile completion, activity, saved, trending |
+
+One surface for everything (`.cc-db-panel` + `.cc-db-panel-head`), a 20 px row
+rhythm, and a single max-width of 1340 px keep the page reading as one system.
+
+### 9.3 Colour and detail
+
+* Violet → indigo gradient headline, with the second line carrying the accent.
+* Two blurred `.cc-db-hero-glow` orbs drift on a 16 s loop behind the hero.
+* The snapshot card is glassmorphic (`blur(14px) saturate(1.4)`) so it floats
+  over the hero gradient instead of sitting on it.
+* Metric tiles are tone-coded (violet / teal / blue / pink / amber) via a left
+  rule and a tinted icon well — colour carries meaning, not decoration.
+* Category tiles show a short label plus a micro volume bar; the busiest eight
+  are chosen by `listing_count`, and the ninth tile opens the shared
+  `CategoryPicker` for the full list.
+* `prefers-reduced-motion` disables the drifting orbs and the count-up.
+
+### 9.4 Truthfulness fix (API)
+
+`GET /api/v1/dashboard` never returned the signed-in student's own listing
+counts — only college-wide `campus_stats`. The first pass therefore rendered
+"0 your listings" for a user who did have listings. Fixed properly:
+
+* `DashboardOut` gains `my_stats: MyStatsOut { active_listings, sold_listings }`
+  (`server/src/schemas/dashboard.py`), populated by `_my_stats()`, which groups
+  the caller's listings by status (`server/src/services/dashboard_service.py`).
+* It is deliberately separate from `campus_stats`, which stays college-wide.
+* New test `test_my_stats_counts_only_your_own_listings` asserts the split —
+  own ACTIVE/SOLD are counted, another user's listing is not, and
+  `campus_stats` remains untouched.
+
+### 9.5 Responsive behaviour
+
+| Width | Behaviour |
+|---|---|
+| > 1180 px | Hero is `1fr / 420px`; snapshot sits beside the copy |
+| ≤ 1180 px | Hero stacks; the snapshot becomes a wide strip (identity left, metrics right) and the rail moves under the main column as a 2-up grid |
+| ≤ 980 px | Categories drop to 2 columns |
+| ≤ 720 px | Snapshot returns to a vertical stack |
+| ≤ 760 px | Metric labels wrap instead of truncating (the "Active listi…" bug) |
+| ≤ 420 px | Single-column everything, tiles compacted |
+
+### 9.6 Verified states
+
+* **Populated student** (1 active listing, 18 campus items): correct counts,
+  correct links, picker opens and `Escape` closes it.
+* **Brand-new student** (0 listings, empty activity/saved): honest zeros and
+  empty states, no broken panels.
+* Desktop 1440, tablet 900, mobile 390 — all clean, **zero console errors**.
+
+### 9.7 Gates
+
+| Gate | Result |
+|---|---|
+| `eslint src/` | clean (0 errors, 0 warnings) |
+| `vitest run` | 35 / 35 |
+| `npm run build` | ✓ 2.64 s |
+| `npm run verify:csp` | verified |
+| `ruff` / `black` / `mypy` | clean |
+| `pytest` | **243 passed** |
+| `/tmp/full_e2e.py` | **23 / 23** |
+| `/tmp/e2e_api.py` | **42 / 42** |

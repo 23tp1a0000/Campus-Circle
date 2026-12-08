@@ -31,6 +31,7 @@ from src.schemas.dashboard import (
     CategoryWithCountOut,
     DashboardOut,
     DashboardUserOut,
+    MyStatsOut,
     ProfileCompletionOut,
     RecentActivityItemOut,
     TrendingMetricOut,
@@ -281,6 +282,20 @@ def _unread_messages(db: Session, user: User) -> int:
     return messaging_service.unread_total(db, user.id)
 
 
+def _my_stats(db: Session, user: User) -> MyStatsOut:
+    """Counts for the signed-in student only (campus_stats is college-wide)."""
+    rows = db.execute(
+        select(Listing.status, func.count(Listing.id))
+        .where(Listing.seller_id == user.id)
+        .group_by(Listing.status)
+    ).all()
+    by_status = {status: count for status, count in rows}
+    return MyStatsOut(
+        active_listings=by_status.get(ListingStatus.ACTIVE, 0),
+        sold_listings=by_status.get(ListingStatus.SOLD, 0),
+    )
+
+
 def get_dashboard(db: Session, user: User) -> DashboardOut:
     saved_items, saved_items_total = _saved_items(db, user)
 
@@ -306,4 +321,5 @@ def get_dashboard(db: Session, user: User) -> DashboardOut:
         unread_notifications=_unread_notifications(db, user),
         unread_messages=_unread_messages(db, user),
         trending=_trending(db, user),
+        my_stats=_my_stats(db, user),
     )

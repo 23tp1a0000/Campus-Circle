@@ -153,3 +153,38 @@ def test_dashboard_shows_own_saved_items_as_favorited(client, db, buyer, buyer_t
     assert body["saved_items_total"] == 1
     assert body["saved_items"][0]["title"] == "Beaker Set"
     assert body["saved_items"][0]["is_favorited"] is True
+
+
+def test_my_stats_counts_only_your_own_listings(client, buyer, buyer_token, make_user, db):
+    """my_stats powers the hero + stat cards; it must never leak campus-wide
+    numbers, and it must distinguish ACTIVE from SOLD."""
+    other = make_user("+919000000002", "other_dash", password=STRONG_PASSWORD)
+    category = Category(name="My Stats Test")
+    db.add(category)
+    db.commit()
+
+    def _listing(seller: User, title: str, status: ListingStatus) -> Listing:
+        row = Listing(
+            seller_id=seller.id,
+            category_id=category.id,
+            title=title,
+            price=100,
+            condition=ListingCondition.GOOD,
+            status=status,
+        )
+        db.add(row)
+        return row
+
+    _listing(buyer, "Mine active", ListingStatus.ACTIVE)
+    _listing(buyer, "Mine sold", ListingStatus.SOLD)
+    _listing(other, "Theirs active", ListingStatus.ACTIVE)
+    db.commit()
+
+    body = client.get("/api/v1/dashboard", headers=auth_header(buyer_token)).json()
+    assert body["my_stats"] == {"active_listings": 1, "sold_listings": 1}
+    # buyer has no college, so the campus block stays at zero while my_stats
+    # still reports the two listings this user owns.
+    assert body["campus_stats"]["has_college"] is False
+    assert body["campus_stats"]["active_listings"] == 0
+    assert body["my_stats"]["active_listings"] == 1
+    assert body["my_stats"]["sold_listings"] == 1

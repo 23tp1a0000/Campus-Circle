@@ -44,6 +44,14 @@ class CampusStatsOut(BaseModel):
     active_categories: int = 0
 
 
+class MyStatsOut(BaseModel):
+    """The signed-in student's own counters, so the dashboard does not have to
+    guess them from the campus-wide numbers."""
+
+    active_listings: int = 0
+    sold_listings: int = 0
+
+
 class TrendingMetricOut(BaseModel):
     """A single Trending-on-Campus tile. `available=False` means the schema
     cannot yet support this metric truthfully — the frontend must render an
@@ -81,3 +89,4 @@ class DashboardOut(BaseModel):
     unread_notifications: int
     unread_messages: int
     trending: TrendingOut
+    my_stats: MyStatsOut = MyStatsOut()
