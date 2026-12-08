@@ -1,10 +1,10 @@
 import uuid
-from sqlalchemy import ForeignKey, UniqueConstraint
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Favorite(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -14,7 +14,10 @@ class Favorite(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     listing_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("listings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
 
     user = relationship("User", back_populates="favorites")

@@ -16,10 +16,14 @@ def test_empty_database_returns_no_colleges(client):
 
 
 def test_only_active_colleges_with_public_fields(client, db):
-    db.add_all([
-        College(name="Active Test College", short_name="ATC", city="A", state="B", country="India"),
-        College(name="Inactive Test College", is_active=False),
-    ])
+    db.add_all(
+        [
+            College(
+                name="Active Test College", short_name="ATC", city="A", state="B", country="India"
+            ),
+            College(name="Inactive Test College", is_active=False),
+        ]
+    )
     db.commit()
     rows = client.get("/api/v1/colleges").json()
     assert [r["name"] for r in rows] == ["Active Test College"]

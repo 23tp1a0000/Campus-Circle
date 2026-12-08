@@ -8,7 +8,7 @@
 | Phase 3 — Interaction | Planned |
 | Phase 4 — Extended Features | Planned |
 | Phase 5 — Moderation | Planned |
-| Phase 6 — Testing | Phase 0/1 coverage in place: 127 backend tests passing against real PostgreSQL (registration, login, password reset, security/token-isolation, validation) |
+| Phase 6 — Testing | 242 backend tests passing against real PostgreSQL (registration, login, password reset, security/token-isolation, validation, marketplace, messaging, notifications, reports). Backend lint, formatting and type checks are clean and enforced in CI. |
 | Phase 7 — Deployment | Planned |
 
 ## What's real vs. what's still a placeholder
@@ -31,4 +31,4 @@
 Update this file as implementation progresses.
 
 ## Update: marketplace, chat, notifications, reports + UI redesign
-Backend (217 tests passing) and the redesigned React client (public landing/auth theme scoped under `.pub`; dark animated authenticated shell) are implemented. Browser E2E: `tests/e2e/full-flow.e2e.mjs`.
+Backend (242 tests passing) and the redesigned React client (public landing/auth theme scoped under `.pub`; dark animated authenticated shell) are implemented. Browser E2E: `tests/e2e/full-flow.e2e.mjs`.

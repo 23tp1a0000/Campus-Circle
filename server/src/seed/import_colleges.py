@@ -9,6 +9,7 @@ CSV header (name is required, the rest optional):
 Idempotent: colleges are matched by exact name; existing rows are updated and
 re-activated, new rows are created. Nothing is invented — only what the file lists.
 """
+
 import argparse
 import csv
 import sys
@@ -56,7 +57,9 @@ def import_colleges(path: str) -> tuple[int, int]:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
     parser.add_argument("csv_path")
     created, updated = import_colleges(parser.parse_args().csv_path)
     logger.info("Colleges imported: %d created, %d updated.", created, updated)

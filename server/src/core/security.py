@@ -6,6 +6,7 @@ Password hashing, token utilities and secret-derived digests.
   `type=purpose` plus a `purpose` claim. Protected APIs only accept access
   tokens, so a purpose token can never be replayed as a login token.
 """
+
 import hashlib
 import hmac
 from datetime import datetime, timedelta, timezone
@@ -84,7 +85,10 @@ def create_purpose_token(
 ) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
     claims: dict[str, Any] = {
-        "sub": subject, "exp": expire, "type": PURPOSE_TOKEN_TYPE, "purpose": purpose,
+        "sub": subject,
+        "exp": expire,
+        "type": PURPOSE_TOKEN_TYPE,
+        "purpose": purpose,
     }
     if extra_claims:
         claims.update(extra_claims)

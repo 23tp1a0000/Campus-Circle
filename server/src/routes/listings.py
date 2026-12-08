@@ -42,24 +42,38 @@ def browse_marketplace(
     max_price: Optional[float] = Query(default=None, ge=0),
     sort: str = Query(default="newest", pattern="^(newest|oldest|price_asc|price_desc)$"),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=listing_service.DEFAULT_PAGE_SIZE, ge=1, le=listing_service.MAX_PAGE_SIZE),
+    page_size: int = Query(
+        default=listing_service.DEFAULT_PAGE_SIZE, ge=1, le=listing_service.MAX_PAGE_SIZE
+    ),
 ) -> ListingPageOut:
     """Active listings from the caller's own campus."""
     return listing_service.search_marketplace(
-        db, user, q=q, category_id=category_id, condition=condition, min_price=min_price,
-        max_price=max_price, sort=sort, page=page, page_size=page_size,
+        db,
+        user,
+        q=q,
+        category_id=category_id,
+        condition=condition,
+        min_price=min_price,
+        max_price=max_price,
+        sort=sort,
+        page=page,
+        page_size=page_size,
     )
 
 
 @router.get("/mine", response_model=list[ListingCardOut])
 def read_my_listings(
-    db: DbSession, user: CurrentUser, status_filter: Optional[ListingStatus] = Query(default=None, alias="status")
+    db: DbSession,
+    user: CurrentUser,
+    status_filter: Optional[ListingStatus] = Query(default=None, alias="status"),
 ) -> list[ListingCardOut]:
     return listing_service.my_listings(db, user, status_filter)
 
 
 @router.post(
-    "", response_model=ListingDetailOut, status_code=status.HTTP_201_CREATED,
+    "",
+    response_model=ListingDetailOut,
+    status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(listing_write_limiter)],
 )
 def create_listing(
@@ -77,8 +91,13 @@ def create_listing(
 ) -> ListingDetailOut:
     try:
         data = ListingCreateData(
-            title=title, description=description, price=price, category_id=category_id,
-            condition=condition, negotiable=negotiable, location=location,
+            title=title,
+            description=description,
+            price=price,
+            category_id=category_id,
+            condition=condition,
+            negotiable=negotiable,
+            location=location,
         )
     except ValidationError as error:
         raise ValidationAppError(_first_validation_message(error), code="invalid_listing")
@@ -87,19 +106,25 @@ def create_listing(
     return listing_service.listing_detail(db, user, listing, count_view=False)
 
 
-@router.get("/media/{listing_id}/{filename}", include_in_schema=False,
-             dependencies=[Depends(listing_media_limiter)])
+@router.get(
+    "/media/{listing_id}/{filename}",
+    include_in_schema=False,
+    dependencies=[Depends(listing_media_limiter)],
+)
 def serve_listing_media(listing_id: uuid.UUID, filename: str, storage: Storage) -> Response:
     """Listing photos are public by design (<img> tags cannot send a bearer token).
     Only files under listings/<id>/<generated>.jpg are reachable."""
     if not listing_service.is_valid_media_filename(filename):
         raise NotFoundError("Image not found")
     try:
-        content = storage.download(storage_key=listing_service.media_storage_key(listing_id, filename))
+        content = storage.download(
+            storage_key=listing_service.media_storage_key(listing_id, filename)
+        )
     except (FileNotFoundError, ValueError):
         raise NotFoundError("Image not found")
     return Response(
-        content=content, media_type="image/jpeg",
+        content=content,
+        media_type="image/jpeg",
         headers={"Cache-Control": "public, max-age=31536000, immutable"},
     )
 
@@ -118,7 +143,9 @@ def read_listing(listing_id: uuid.UUID, db: DbSession, user: CurrentUser) -> Lis
     return listing_service.listing_detail(db, user, listing, count_view=True)
 
 
-@router.patch("/{listing_id}", response_model=ListingDetailOut, dependencies=[Depends(listing_write_limiter)])
+@router.patch(
+    "/{listing_id}", response_model=ListingDetailOut, dependencies=[Depends(listing_write_limiter)]
+)
 def update_listing(
     listing_id: uuid.UUID, payload: ListingUpdateRequest, db: DbSession, user: CurrentUser
 ) -> ListingDetailOut:
@@ -134,13 +161,22 @@ def delete_listing(listing_id: uuid.UUID, db: DbSession, user: CurrentUser) -> R
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{listing_id}/images", response_model=ListingDetailOut, dependencies=[Depends(listing_write_limiter)])
+@router.post(
+    "/{listing_id}/images",
+    response_model=ListingDetailOut,
+    dependencies=[Depends(listing_write_limiter)],
+)
 def add_listing_images(
-    listing_id: uuid.UUID, db: DbSession, user: CurrentUser, storage: Storage,
+    listing_id: uuid.UUID,
+    db: DbSession,
+    user: CurrentUser,
+    storage: Storage,
     images: list[UploadFile] = File(...),
 ) -> ListingDetailOut:
     listing = listing_service.get_owned_listing(db, user, listing_id)
-    updated = listing_service.add_images(db, user, listing, [f for f in images if f.filename], storage)
+    updated = listing_service.add_images(
+        db, user, listing, [f for f in images if f.filename], storage
+    )
     return listing_service.listing_detail(db, user, updated, count_view=False)
 
 

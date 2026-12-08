@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import DateTime, ForeignKey, String
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
 
 # Stores a hash of the session token, never the raw token itself.
 class LoginSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):

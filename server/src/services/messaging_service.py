@@ -13,6 +13,7 @@ Per-participant state (never shared with the other student):
   * MessageUserDeletion    - "delete for me" on single messages.
 A sender can also "unsend": the row stays as a tombstone and the text is erased.
 """
+
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -41,8 +42,8 @@ from src.schemas.messaging import (
     PersonBrief,
 )
 from src.services import listing_service
-from src.services.notification_service import notify
 from src.services.message_attachment_validation import validate_chat_image, validate_voice_note
+from src.services.notification_service import notify
 from src.services.storage.base import StorageService
 
 LIST_LIMIT = 100
@@ -68,21 +69,28 @@ def _message_preview(message: Message) -> str:
 
 def _person(user: User) -> PersonBrief:
     return PersonBrief(
-        id=user.id, full_name=user.full_name,
-        profile_image_url=user.profile_image_url, is_verified=user.is_verified,
+        id=user.id,
+        full_name=user.full_name,
+        profile_image_url=user.profile_image_url,
+        is_verified=user.is_verified,
     )
 
 
 def _blocked(db: Session, a: uuid.UUID, b: uuid.UUID) -> bool:
-    return db.execute(
-        select(UserBlock.id).where(
-            ((UserBlock.blocker_id == a) & (UserBlock.blocked_id == b))
-            | ((UserBlock.blocker_id == b) & (UserBlock.blocked_id == a))
-        )
-    ).first() is not None
+    return (
+        db.execute(
+            select(UserBlock.id).where(
+                ((UserBlock.blocker_id == a) & (UserBlock.blocked_id == b))
+                | ((UserBlock.blocker_id == b) & (UserBlock.blocked_id == a))
+            )
+        ).first()
+        is not None
+    )
 
 
-def _participant_row(db: Session, conversation_id: uuid.UUID, user_id: uuid.UUID) -> Optional[ConversationParticipant]:
+def _participant_row(
+    db: Session, conversation_id: uuid.UUID, user_id: uuid.UUID
+) -> Optional[ConversationParticipant]:
     return db.execute(
         select(ConversationParticipant).where(
             ConversationParticipant.conversation_id == conversation_id,
@@ -95,14 +103,21 @@ def _visible_to(user_id: uuid.UUID):
     """WHERE-clause: messages `user_id` may see. Needs ConversationParticipant joined
     on (conversation_id, user_id == user_id) — see _mine_join()."""
     return and_(
-        or_(ConversationParticipant.cleared_at.is_(None), Message.created_at > ConversationParticipant.cleared_at),
-        ~exists().where(MessageUserDeletion.message_id == Message.id, MessageUserDeletion.user_id == user_id),
+        or_(
+            ConversationParticipant.cleared_at.is_(None),
+            Message.created_at > ConversationParticipant.cleared_at,
+        ),
+        ~exists().where(
+            MessageUserDeletion.message_id == Message.id, MessageUserDeletion.user_id == user_id
+        ),
     )
 
 
 def _mine_join(user_id: uuid.UUID):
-    return and_(ConversationParticipant.conversation_id == Message.conversation_id,
-                ConversationParticipant.user_id == user_id)
+    return and_(
+        ConversationParticipant.conversation_id == Message.conversation_id,
+        ConversationParticipant.user_id == user_id,
+    )
 
 
 def get_conversation_for(
@@ -113,8 +128,9 @@ def get_conversation_for(
         .where(Conversation.id == conversation_id)
         .options(selectinload(Conversation.participants))
     ).scalar_one_or_none()
-    mine = None if conversation is None else next(
-        (p for p in conversation.participants if p.user_id == user.id), None)
+    if conversation is None:
+        raise NotFoundError("Conversation not found")
+    mine = next((p for p in conversation.participants if p.user_id == user.id), None)
     if mine is None or (mine.hidden_at is not None and not allow_hidden):
         raise NotFoundError("Conversation not found")
     return conversation
@@ -123,15 +139,21 @@ def get_conversation_for(
 def _message_out(message: Message, user_id: uuid.UUID) -> MessageOut:
     deleted = message.deleted_for_everyone_at is not None
     return MessageOut(
-        id=message.id, conversation_id=message.conversation_id, sender_id=message.sender_id,
+        id=message.id,
+        conversation_id=message.conversation_id,
+        sender_id=message.sender_id,
         text=None if deleted or message.attachment_key else message.message_text,
-        message_type=message.message_type.value, is_mine=message.sender_id == user_id,
+        message_type=message.message_type.value,
+        is_mine=message.sender_id == user_id,
         media_url=(
             f"/conversations/{message.conversation_id}/messages/{message.id}/media"
-            if not deleted and message.attachment_key else None
+            if not deleted and message.attachment_key
+            else None
         ),
-        created_at=message.created_at, updated_at=message.updated_at,
-        is_deleted=deleted, is_seen=bool(message.is_read),
+        created_at=message.created_at,
+        updated_at=message.updated_at,
+        is_deleted=deleted,
+        is_seen=bool(message.is_read),
     )
 
 
@@ -167,21 +189,30 @@ def _serialize(db: Session, user: User, conversations: list[Conversation]) -> li
             .where(Message.conversation_id.in_(ids), _visible_to(user.id))
             .distinct(Message.conversation_id)
             .order_by(Message.conversation_id, Message.created_at.desc())
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     }
-    unread_by_conversation = dict(
+    unread_by_conversation: dict[uuid.UUID, int] = dict(
         db.execute(
             select(Message.conversation_id, func.count(Message.id))
             .join(ConversationParticipant, _mine_join(user.id))
             .where(
-                Message.conversation_id.in_(ids), Message.sender_id != user.id, Message.is_read.is_(False),
-                Message.deleted_for_everyone_at.is_(None), _visible_to(user.id),
+                Message.conversation_id.in_(ids),
+                Message.sender_id != user.id,
+                Message.is_read.is_(False),
+                Message.deleted_for_everyone_at.is_(None),
+                _visible_to(user.id),
             )
             .group_by(Message.conversation_id)
-        ).all()
+        )
+        .tuples()
+        .all()
     )
     other_ids = {p.user_id for c in conversations for p in c.participants if p.user_id != user.id}
-    others = {u.id: u for u in db.execute(select(User).where(User.id.in_(other_ids))).scalars().all()}
+    others = {
+        u.id: u for u in db.execute(select(User).where(User.id.in_(other_ids))).scalars().all()
+    }
     blocks = db.execute(
         select(UserBlock.blocker_id, UserBlock.blocked_id).where(
             or_(
@@ -195,8 +226,10 @@ def _serialize(db: Session, user: User, conversations: list[Conversation]) -> li
 
     out: list[ConversationOut] = []
     for conversation in conversations:
-        other_id = next((p.user_id for p in conversation.participants if p.user_id != user.id), None)
-        other = others.get(other_id)
+        other_id = next(
+            (p.user_id for p in conversation.participants if p.user_id != user.id), None
+        )
+        other = others.get(other_id) if other_id is not None else None
         mine = next((p for p in conversation.participants if p.user_id == user.id), None)
         if other is None or mine is None:
             continue
@@ -204,10 +237,16 @@ def _serialize(db: Session, user: User, conversations: list[Conversation]) -> li
         listing = conversation.listing
         brief = None
         if listing is not None:
-            primary = next((m for m in listing.media if m.is_primary), listing.media[0] if listing.media else None)
+            primary = next(
+                (m for m in listing.media if m.is_primary),
+                listing.media[0] if listing.media else None,
+            )
             brief = ConversationListingBrief(
-                id=listing.id, title=listing.title, price=float(listing.price),
-                status=listing.status.value, primary_image_url=primary.media_url if primary else None,
+                id=listing.id,
+                title=listing.title,
+                price=float(listing.price),
+                status=listing.status.value,
+                primary_image_url=primary.media_url if primary else None,
             )
         deleted = last is not None and last.deleted_for_everyone_at is not None
         out.append(
@@ -217,9 +256,13 @@ def _serialize(db: Session, user: User, conversations: list[Conversation]) -> li
                 other_user=_person(other),
                 last_message=(
                     LastMessageOut(
-                        text=None if deleted else _message_preview(last), sender_id=last.sender_id,
-                        created_at=last.created_at, is_deleted=deleted,
-                    ) if last else None
+                        text=None if deleted else _message_preview(last),
+                        sender_id=last.sender_id,
+                        created_at=last.created_at,
+                        is_deleted=deleted,
+                    )
+                    if last
+                    else None
                 ),
                 unread_count=unread_by_conversation.get(conversation.id, 0),
                 updated_at=last.created_at if last else conversation.created_at,
@@ -243,9 +286,16 @@ def list_conversations(db: Session, user: User) -> list[ConversationOut]:
     mine = select(ConversationParticipant.conversation_id).where(
         ConversationParticipant.user_id == user.id, ConversationParticipant.hidden_at.is_(None)
     )
-    conversations = db.execute(
-        select(Conversation).where(Conversation.id.in_(mine)).options(*_load_options()).limit(LIST_LIMIT)
-    ).scalars().all()
+    conversations = (
+        db.execute(
+            select(Conversation)
+            .where(Conversation.id.in_(mine))
+            .options(*_load_options())
+            .limit(LIST_LIMIT)
+        )
+        .scalars()
+        .all()
+    )
     return _serialize(db, user, list(conversations))
 
 
@@ -258,19 +308,32 @@ def one_conversation(db: Session, user: User, conversation_id: uuid.UUID) -> Con
 
 
 def start_conversation(
-    db: Session, buyer: User, listing_id: Optional[uuid.UUID] = None, user_id: Optional[uuid.UUID] = None
+    db: Session,
+    buyer: User,
+    listing_id: Optional[uuid.UUID] = None,
+    user_id: Optional[uuid.UUID] = None,
 ) -> uuid.UUID:
     """Conversation id for (buyer, listing) or (buyer, user_id), created on first contact.
     A chat deleted earlier is brought back instead of duplicated."""
     if listing_id is not None:
         listing = listing_service.get_visible_listing(db, buyer, listing_id)
         if listing.seller_id == buyer.id:
-            raise ValidationAppError("This is your own listing — there is nobody to message.", code="own_listing")
+            raise ValidationAppError(
+                "This is your own listing — there is nobody to message.", code="own_listing"
+            )
 
-        mine = select(ConversationParticipant.conversation_id).where(ConversationParticipant.user_id == buyer.id)
-        existing = db.execute(
-            select(Conversation.id).where(Conversation.listing_id == listing.id, Conversation.id.in_(mine))
-        ).scalars().first()
+        mine = select(ConversationParticipant.conversation_id).where(
+            ConversationParticipant.user_id == buyer.id
+        )
+        existing = (
+            db.execute(
+                select(Conversation.id).where(
+                    Conversation.listing_id == listing.id, Conversation.id.in_(mine)
+                )
+            )
+            .scalars()
+            .first()
+        )
         if existing is not None:
             participant = _participant_row(db, existing, buyer.id)
             if participant is not None and participant.hidden_at is not None:
@@ -289,8 +352,15 @@ def start_conversation(
         db.flush()
         db.add_all(
             [
-                ConversationParticipant(conversation_id=conversation.id, user_id=buyer.id, joined_at=now, last_read_at=now),
-                ConversationParticipant(conversation_id=conversation.id, user_id=listing.seller_id, joined_at=now),
+                ConversationParticipant(
+                    conversation_id=conversation.id,
+                    user_id=buyer.id,
+                    joined_at=now,
+                    last_read_at=now,
+                ),
+                ConversationParticipant(
+                    conversation_id=conversation.id, user_id=listing.seller_id, joined_at=now
+                ),
             ]
         )
         db.commit()
@@ -334,8 +404,15 @@ def start_conversation(
         db.flush()
         db.add_all(
             [
-                ConversationParticipant(conversation_id=conversation.id, user_id=buyer.id, joined_at=now, last_read_at=now),
-                ConversationParticipant(conversation_id=conversation.id, user_id=other.id, joined_at=now),
+                ConversationParticipant(
+                    conversation_id=conversation.id,
+                    user_id=buyer.id,
+                    joined_at=now,
+                    last_read_at=now,
+                ),
+                ConversationParticipant(
+                    conversation_id=conversation.id, user_id=other.id, joined_at=now
+                ),
             ]
         )
         db.commit()
@@ -357,11 +434,19 @@ def list_messages(
         .where(Message.conversation_id == conversation_id, _visible_to(user.id))
     )
     if after is not None:
-        rows = db.execute(
-            stmt.where(or_(Message.created_at > after, Message.updated_at > after)).order_by(Message.created_at.asc())
-        ).scalars().all()
+        rows = (
+            db.execute(
+                stmt.where(or_(Message.created_at > after, Message.updated_at > after)).order_by(
+                    Message.created_at.asc()
+                )
+            )
+            .scalars()
+            .all()
+        )
     else:  # newest page, returned oldest -> newest
-        newest = db.execute(stmt.order_by(Message.created_at.desc()).limit(MESSAGE_PAGE)).scalars().all()
+        newest = (
+            db.execute(stmt.order_by(Message.created_at.desc()).limit(MESSAGE_PAGE)).scalars().all()
+        )
         rows = list(reversed(newest))
     return [_message_out(m, user.id) for m in rows]
 
@@ -396,8 +481,12 @@ def send_message(db: Session, sender: User, conversation_id: uuid.UUID, text: st
 
     now = _now()
     message = Message(
-        conversation_id=conversation.id, sender_id=sender.id, message_text=text, message_type=MessageType.TEXT,
-        created_at=now, updated_at=now,
+        conversation_id=conversation.id,
+        sender_id=sender.id,
+        message_text=text,
+        message_type=MessageType.TEXT,
+        created_at=now,
+        updated_at=now,
     )
     db.add(message)
     db.flush()
@@ -423,7 +512,12 @@ def send_message(db: Session, sender: User, conversation_id: uuid.UUID, text: st
 
 
 def send_attachment(
-    db: Session, sender: User, conversation_id: uuid.UUID, upload: UploadFile, kind: str, storage: StorageService
+    db: Session,
+    sender: User,
+    conversation_id: uuid.UUID,
+    upload: UploadFile,
+    kind: str,
+    storage: StorageService,
 ) -> MessageOut:
     conversation = get_conversation_for(db, sender, conversation_id)
     recipient_part = next(p for p in conversation.participants if p.user_id != sender.id)
@@ -502,26 +596,39 @@ def _redact_message_notifications(
     """The collapsed `new_message` notification quotes the latest message; once that
     message is unsent its text must not remain readable through /notifications."""
     old = f"{sender.full_name}: {old_preview}"
-    notes = db.execute(
-        select(Notification).where(
-            Notification.recipient_id == recipient_id, Notification.type == "new_message",
-            Notification.conversation_id == conversation.id, Notification.message == old,
+    notes = (
+        db.execute(
+            select(Notification).where(
+                Notification.recipient_id == recipient_id,
+                Notification.type == "new_message",
+                Notification.conversation_id == conversation.id,
+                Notification.message == old,
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for note in notes:
         if note.is_read:
             note.message = f"{sender.full_name} unsent a message"
             continue
-        remaining = db.execute(
-            select(Message)
-            .join(ConversationParticipant, _mine_join(recipient_id))
-            .where(
-                Message.conversation_id == conversation.id, Message.sender_id == sender.id,
-                Message.is_read.is_(False), Message.deleted_for_everyone_at.is_(None),
-                _visible_to(recipient_id),
+        remaining = (
+            db.execute(
+                select(Message)
+                .join(ConversationParticipant, _mine_join(recipient_id))
+                .where(
+                    Message.conversation_id == conversation.id,
+                    Message.sender_id == sender.id,
+                    Message.is_read.is_(False),
+                    Message.deleted_for_everyone_at.is_(None),
+                    _visible_to(recipient_id),
+                )
+                .order_by(Message.created_at.desc())
+                .limit(1)
             )
-            .order_by(Message.created_at.desc()).limit(1)
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if remaining is None:
             db.delete(note)
         else:
@@ -529,16 +636,24 @@ def _redact_message_notifications(
 
 
 def delete_message(
-    db: Session, user: User, conversation_id: uuid.UUID, message_id: uuid.UUID, scope: str,
+    db: Session,
+    user: User,
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    scope: str,
     storage: StorageService,
 ) -> Optional[MessageOut]:
     """scope='me'       - hide from my own view (any participant); returns None.
-       scope='everyone' - unsend (sender only); returns the tombstone."""
+    scope='everyone' - unsend (sender only); returns the tombstone."""
     conversation = get_conversation_for(db, user, conversation_id)
     message = db.execute(
         select(Message)
         .join(ConversationParticipant, _mine_join(user.id))
-        .where(Message.id == message_id, Message.conversation_id == conversation_id, _visible_to(user.id))
+        .where(
+            Message.id == message_id,
+            Message.conversation_id == conversation_id,
+            _visible_to(user.id),
+        )
     ).scalar_one_or_none()
     if message is None:
         raise NotFoundError("Message not found")
@@ -557,7 +672,9 @@ def delete_message(
             message.deleted_by_id = user.id
             message.updated_at = now
             db.flush()  # the redaction queries must see the tombstone
-            recipient_id = next(p.user_id for p in conversation.participants if p.user_id != user.id)
+            recipient_id = next(
+                p.user_id for p in conversation.participants if p.user_id != user.id
+            )
             _redact_message_notifications(db, conversation, user, recipient_id, old_preview)
             db.commit()
             db.refresh(message)
@@ -590,18 +707,31 @@ def delete_message(
 
 
 # --------------------------------------------------------- conversation actions
+def _require_participant(
+    db: Session, conversation_id: uuid.UUID, user_id: uuid.UUID
+) -> ConversationParticipant:
+    """The caller's participant row, or 404. Callers must have already proven
+    membership via get_conversation_for()."""
+    participant = _participant_row(db, conversation_id, user_id)
+    if participant is None:
+        raise NotFoundError("Conversation not found")
+    return participant
+
+
 def delete_conversation(db: Session, user: User, conversation_id: uuid.UUID) -> None:
     """Delete chat for me only. Idempotent."""
     get_conversation_for(db, user, conversation_id, allow_hidden=True)
-    participant = _participant_row(db, conversation_id, user.id)
+    participant = _require_participant(db, conversation_id, user.id)
     now = _now()
     participant.hidden_at = now
     participant.cleared_at = now
     db.execute(
         update(Notification)
         .where(
-            Notification.recipient_id == user.id, Notification.type == "new_message",
-            Notification.conversation_id == conversation_id, Notification.is_read.is_(False),
+            Notification.recipient_id == user.id,
+            Notification.type == "new_message",
+            Notification.conversation_id == conversation_id,
+            Notification.is_read.is_(False),
         )
         .values(is_read=True)
     )
@@ -610,7 +740,7 @@ def delete_conversation(db: Session, user: User, conversation_id: uuid.UUID) -> 
 
 def set_muted(db: Session, user: User, conversation_id: uuid.UUID, muted: bool) -> ConversationOut:
     get_conversation_for(db, user, conversation_id)
-    participant = _participant_row(db, conversation_id, user.id)
+    participant = _require_participant(db, conversation_id, user.id)
     participant.is_muted = muted
     db.commit()
     return one_conversation(db, user, conversation_id)
@@ -623,7 +753,9 @@ def block_user(db: Session, user: User, target_id: uuid.UUID) -> None:
     if db.get(User, target_id) is None:
         raise NotFoundError("Student not found")
     exists_already = db.execute(
-        select(UserBlock.id).where(UserBlock.blocker_id == user.id, UserBlock.blocked_id == target_id)
+        select(UserBlock.id).where(
+            UserBlock.blocker_id == user.id, UserBlock.blocked_id == target_id
+        )
     ).first()
     if exists_already is not None:
         return
@@ -635,7 +767,9 @@ def block_user(db: Session, user: User, target_id: uuid.UUID) -> None:
 
 
 def unblock_user(db: Session, user: User, target_id: uuid.UUID) -> None:
-    db.execute(delete(UserBlock).where(UserBlock.blocker_id == user.id, UserBlock.blocked_id == target_id))
+    db.execute(
+        delete(UserBlock).where(UserBlock.blocker_id == user.id, UserBlock.blocked_id == target_id)
+    )
     db.commit()
 
 
@@ -648,8 +782,11 @@ def list_blocks(db: Session, user: User) -> list[BlockedUserOut]:
     ).all()
     return [
         BlockedUserOut(
-            id=u.id, full_name=u.full_name, profile_image_url=u.profile_image_url,
-            is_verified=u.is_verified, blocked_at=blocked_at,
+            id=u.id,
+            full_name=u.full_name,
+            profile_image_url=u.profile_image_url,
+            is_verified=u.is_verified,
+            blocked_at=blocked_at,
         )
         for u, blocked_at in rows
     ]

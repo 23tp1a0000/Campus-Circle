@@ -4,6 +4,7 @@ Writes live under ``LOCAL_STORAGE_PATH`` (a directory created on first use). The
 directory is never mounted as a static route - objects are only ever served
 through authenticated API endpoints that re-validate the caller's access.
 """
+
 from __future__ import annotations
 
 import os

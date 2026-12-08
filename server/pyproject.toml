@@ -1,0 +1,37 @@
+[tool.black]
+# 88 (black's default) would rewrap ~96 files here; 100 matches how this
+# codebase is actually written and keeps diffs small without hurting readability.
+line-length = 100
+target-version = ["py311"]
+# Migrations are historical artifacts: reformatting them churns the diff without
+# changing behaviour, so they are left exactly as they were written.
+extend-exclude = "alembic/versions/"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# E501 is handled by black; re-reporting it here only duplicates black's job.
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# There is a local `alembic/` migrations directory, so isort would otherwise
+# treat the *library* `alembic` as first-party and sort it below sqlalchemy.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+# This module intentionally re-exports shared fixtures (buyer_token, campus,
+# seller_token, ...) from the marketplace tests so pytest can collect them.
+# Ruff reports both the re-export (F401) and every test signature that re-uses
+# the name (F811); both are expected here.
+"tests/api/test_messaging_notifications_reports_api.py" = ["F401", "F811"]
+"alembic/versions/*.py" = ["E402", "F401"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+explicit_package_bases = true

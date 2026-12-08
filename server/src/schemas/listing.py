@@ -9,6 +9,7 @@ from src.models.listing import ListingCondition, ListingStatus
 
 class ListingSellerBrief(BaseModel):
     """Minimal seller identity shown on a listing card — never contact details."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -21,6 +22,7 @@ class ListingSummaryOut(BaseModel):
     """Compact listing representation used on cards (dashboard, saved items).
     Deliberately excludes description/view internals — this is a summary, not
     the full listing-details payload."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -34,12 +36,16 @@ class ListingSummaryOut(BaseModel):
     status: Optional[str] = None
 
     @classmethod
-    def from_listing(cls, listing, favorited_listing_ids: Optional[set] = None) -> "ListingSummaryOut":
+    def from_listing(
+        cls, listing, favorited_listing_ids: Optional[set] = None
+    ) -> "ListingSummaryOut":
         """Build the summary from an ORM Listing. Expects `media` and `seller`
         to already be loaded (selectinload) — this does not issue queries.
         `favorited_listing_ids`, when given, marks whether *this* viewer has
         already favorited the listing (never another user's favorite state)."""
-        primary = next((m for m in listing.media if m.is_primary), listing.media[0] if listing.media else None)
+        primary = next(
+            (m for m in listing.media if m.is_primary), listing.media[0] if listing.media else None
+        )
         return cls(
             id=listing.id,
             title=listing.title,

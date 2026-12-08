@@ -5,6 +5,7 @@ Every function receives the authenticated User resolved server-side from the
 access token. No user id from the client is ever used to decide whose profile
 is read or written.
 """
+
 import re
 import uuid
 from typing import Optional
@@ -80,7 +81,9 @@ def update_profile(db: Session, user: User, payload: UserProfileUpdateRequest) -
             select(User.id).where(func.lower(User.email) == email, User.id != user.id)
         ).first()
         if taken is not None:
-            raise ConflictError("This email is already used by another account.", code="email_taken")
+            raise ConflictError(
+                "This email is already used by another account.", code="email_taken"
+            )
 
     for field, value in changes.items():
         setattr(user, field, value)
@@ -113,7 +116,7 @@ def _current_avatar_key(user: User) -> Optional[str]:
     prefix = f"{settings.API_V1_PREFIX}/users/avatars/{user.id}/"
     if not url.startswith(prefix):
         return None
-    filename = url[len(prefix):]
+    filename = url[len(prefix) :]
     return avatar_storage_key(user.id, filename) if is_valid_avatar_filename(filename) else None
 
 
@@ -126,16 +129,22 @@ def _delete_quietly(storage: StorageService, key: Optional[str]) -> None:
         logger.warning("Could not delete stored profile photo %s", key)
 
 
-def set_profile_photo(db: Session, user: User, image: ValidatedImage, storage: StorageService) -> User:
+def set_profile_photo(
+    db: Session, user: User, image: ValidatedImage, storage: StorageService
+) -> User:
     filename = f"{uuid.uuid4().hex}{image.extension}"  # server-generated, never client-supplied
     new_key = avatar_storage_key(user.id, filename)
     old_key = _current_avatar_key(user)
 
     try:
-        storage.upload(file_bytes=image.content, storage_key=new_key, content_type=image.content_type)
+        storage.upload(
+            file_bytes=image.content, storage_key=new_key, content_type=image.content_type
+        )
     except Exception:
         logger.exception("Profile photo upload to storage failed")
-        raise InternalAppError("We couldn't save your photo. Please try again.", code="upload_failed")
+        raise InternalAppError(
+            "We couldn't save your photo. Please try again.", code="upload_failed"
+        )
 
     user.profile_image_url = avatar_public_path(user.id, filename)
     try:
@@ -144,7 +153,9 @@ def set_profile_photo(db: Session, user: User, image: ValidatedImage, storage: S
         db.rollback()
         _delete_quietly(storage, new_key)
         logger.exception("Profile photo DB update failed")
-        raise InternalAppError("We couldn't save your photo. Please try again.", code="upload_failed")
+        raise InternalAppError(
+            "We couldn't save your photo. Please try again.", code="upload_failed"
+        )
 
     db.refresh(user)
     _delete_quietly(storage, old_key)
@@ -165,10 +176,14 @@ def get_profile_summary(db: Session, user: User) -> ProfileSummaryOut:
     counted = Listing.seller_id == user.id, Listing.status != ListingStatus.REMOVED
     total = db.execute(select(func.count(Listing.id)).where(*counted)).scalar_one()
     active = db.execute(
-        select(func.count(Listing.id)).where(Listing.seller_id == user.id, Listing.status == ListingStatus.ACTIVE)
+        select(func.count(Listing.id)).where(
+            Listing.seller_id == user.id, Listing.status == ListingStatus.ACTIVE
+        )
     ).scalar_one()
     sold = db.execute(
-        select(func.count(Listing.id)).where(Listing.seller_id == user.id, Listing.status == ListingStatus.SOLD)
+        select(func.count(Listing.id)).where(
+            Listing.seller_id == user.id, Listing.status == ListingStatus.SOLD
+        )
     ).scalar_one()
     saved = db.execute(
         select(func.count(Favorite.id))
@@ -176,20 +191,28 @@ def get_profile_summary(db: Session, user: User) -> ProfileSummaryOut:
         .where(Favorite.user_id == user.id, Listing.status != ListingStatus.REMOVED)
     ).scalar_one()
     ratings_count, rating_avg = db.execute(
-        select(func.count(Review.id), func.avg(Review.rating)).where(Review.reviewed_user_id == user.id)
+        select(func.count(Review.id), func.avg(Review.rating)).where(
+            Review.reviewed_user_id == user.id
+        )
     ).one()
 
-    latest = db.execute(
-        select(Listing)
-        .where(*counted)
-        .options(selectinload(Listing.media))
-        .order_by(Listing.created_at.desc())
-        .limit(LATEST_LISTINGS_LIMIT)
-    ).scalars().all()
+    latest = (
+        db.execute(
+            select(Listing)
+            .where(*counted)
+            .options(selectinload(Listing.media))
+            .order_by(Listing.created_at.desc())
+            .limit(LATEST_LISTINGS_LIMIT)
+        )
+        .scalars()
+        .all()
+    )
 
     previews = []
     for listing in latest:
-        primary = next((m for m in listing.media if m.is_primary), listing.media[0] if listing.media else None)
+        primary = next(
+            (m for m in listing.media if m.is_primary), listing.media[0] if listing.media else None
+        )
         previews.append(
             ProfileListingPreview(
                 id=listing.id,

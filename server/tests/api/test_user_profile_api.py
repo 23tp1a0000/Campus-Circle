@@ -99,6 +99,7 @@ def test_bio_can_be_cleared_with_explicit_null(registered):
 
 def test_profile_update_does_not_create_duplicate_user_records(registered, db):
     from sqlalchemy import func, select
+
     from src.models.user import User
 
     token = registered.access_token()
@@ -116,11 +117,14 @@ def test_user_cannot_update_another_users_profile_via_their_own_token(registered
     from the caller's own access token, so this proves editing is inherently
     scoped to the signed-in account, not a shared/global record."""
     from sqlalchemy import select
+
     from src.models.user import User
 
     make_user(OTHER_PHONE_E164, "victim_user")
     token = registered.access_token()
-    registered.client.patch("/api/v1/users/me", json={"bio": "Attacker's own bio"}, headers=auth_header(token))
+    registered.client.patch(
+        "/api/v1/users/me", json={"bio": "Attacker's own bio"}, headers=auth_header(token)
+    )
 
     victim = db.execute(select(User).where(User.username == "victim_user")).scalar_one()
     assert victim.bio is None
@@ -128,6 +132,7 @@ def test_user_cannot_update_another_users_profile_via_their_own_token(registered
 
 def test_user_cannot_change_role_or_verification_status_through_profile_update(registered, db):
     from sqlalchemy import select
+
     from src.models.user import User
 
     token = registered.access_token()
@@ -144,14 +149,21 @@ def test_user_cannot_change_role_or_verification_status_through_profile_update(r
     assert user.verification_status == "PENDING"
 
 
-def test_user_cannot_change_phone_college_or_hall_ticket_through_profile_update(registered, college, db):
+def test_user_cannot_change_phone_college_or_hall_ticket_through_profile_update(
+    registered, college, db
+):
     from sqlalchemy import select
+
     from src.models.user import User
 
     token = registered.access_token()
     response = registered.client.patch(
         "/api/v1/users/me",
-        json={"phone": "+919999999999", "college_id": str(college.id), "hall_ticket_number": "HACKED0001"},
+        json={
+            "phone": "+919999999999",
+            "college_id": str(college.id),
+            "hall_ticket_number": "HACKED0001",
+        },
         headers=auth_header(token),
     )
     assert response.status_code == 422
@@ -197,8 +209,9 @@ def test_email_uniqueness_is_enforced(registered, flow, png_bytes, db):
         "/api/v1/users/me", json={"email": "taken@example.com"}, headers=auth_header(token)
     )
 
-    flow.full_registration(png_bytes, phone=OTHER_PHONE, e164=OTHER_PHONE_E164,
-                            hall_ticket_number="21B91B0502")
+    flow.full_registration(
+        png_bytes, phone=OTHER_PHONE, e164=OTHER_PHONE_E164, hall_ticket_number="21B91B0502"
+    )
     other_token = flow.access_token(OTHER_PHONE, STRONG_PASSWORD)
     response = registered.client.patch(
         "/api/v1/users/me", json={"email": "taken@example.com"}, headers=auth_header(other_token)
@@ -278,12 +291,16 @@ def test_student_can_submit_both_college_id_sides_for_review(registered, db, mak
     assert response.status_code == 200, response.text
     assert response.json()["verification_status"] == "PENDING"
     assert response.json()["is_verified"] is False
-    assert registered.client.get(
-        "/api/v1/users/me/college-id", headers=auth_header(token)
-    ).status_code == 200
-    assert registered.client.get(
-        "/api/v1/users/me/college-id/back", headers=auth_header(token)
-    ).status_code == 200
+    assert (
+        registered.client.get("/api/v1/users/me/college-id", headers=auth_header(token)).status_code
+        == 200
+    )
+    assert (
+        registered.client.get(
+            "/api/v1/users/me/college-id/back", headers=auth_header(token)
+        ).status_code
+        == 200
+    )
     make_user(OTHER_PHONE_E164, "verification_admin", is_admin=True)
     admin_token = registered.access_token(OTHER_PHONE, STRONG_PASSWORD)
     reviewer_response = registered.client.get(
@@ -308,12 +325,14 @@ def test_uploading_a_new_photo_replaces_the_previous_one(registered):
     token = registered.access_token()
     headers = auth_header(token)
     first = registered.client.post(
-        "/api/v1/users/me/photo", headers=headers,
+        "/api/v1/users/me/photo",
+        headers=headers,
         files={"file": ("a.jpg", _upload_bytes(), "image/jpeg")},
     ).json()["profile_image_url"]
 
     second = registered.client.post(
-        "/api/v1/users/me/photo", headers=headers,
+        "/api/v1/users/me/photo",
+        headers=headers,
         files={"file": ("b.png", _upload_bytes("PNG"), "image/png")},
     ).json()["profile_image_url"]
 
@@ -362,7 +381,8 @@ def test_profile_photo_can_be_removed(registered):
     token = registered.access_token()
     headers = auth_header(token)
     registered.client.post(
-        "/api/v1/users/me/photo", headers=headers,
+        "/api/v1/users/me/photo",
+        headers=headers,
         files={"file": ("me.jpg", _upload_bytes(), "image/jpeg")},
     )
     response = registered.client.delete("/api/v1/users/me/photo", headers=headers)
@@ -399,7 +419,9 @@ def test_college_id_view_requires_authentication(registered):
 
 def test_user_with_no_submitted_id_gets_a_clean_not_found(make_user, client):
     user = make_user("+919000000001", "no_id_user")
-    login = client.post("/api/v1/auth/login", json={"phone": user.phone, "password": STRONG_PASSWORD})
+    login = client.post(
+        "/api/v1/auth/login", json={"phone": user.phone, "password": STRONG_PASSWORD}
+    )
     assert login.status_code == 200
     token = login.json()["access_token"]
     response = client.get("/api/v1/users/me/college-id", headers=auth_header(token))
@@ -423,7 +445,9 @@ def test_profile_summary_reflects_real_data_with_no_listings(registered):
     }
 
 
-def test_profile_departments_lists_only_the_users_own_college(registered, department, other_college_department):
+def test_profile_departments_lists_only_the_users_own_college(
+    registered, department, other_college_department
+):
     token = registered.access_token()
     response = registered.client.get("/api/v1/users/me/departments", headers=auth_header(token))
     assert response.status_code == 200
@@ -456,8 +480,7 @@ def test_notification_preferences_are_created_once_when_multiple_requests_overla
     headers = auth_header(token)
 
     responses = [
-        registered.client.get("/api/v1/users/me/preferences", headers=headers)
-        for _ in range(5)
+        registered.client.get("/api/v1/users/me/preferences", headers=headers) for _ in range(5)
     ]
 
     assert all(response.status_code == 200 for response in responses)

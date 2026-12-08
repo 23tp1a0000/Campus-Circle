@@ -35,9 +35,14 @@ def _to_out(notification: Notification, actors: dict) -> NotificationOut:
         listing_id=notification.listing_id,
         conversation_id=notification.conversation_id,
         actor=(
-            PersonBrief(id=actor.id, full_name=actor.full_name,
-                        profile_image_url=actor.profile_image_url, is_verified=actor.is_verified)
-            if actor else None
+            PersonBrief(
+                id=actor.id,
+                full_name=actor.full_name,
+                profile_image_url=actor.profile_image_url,
+                is_verified=actor.is_verified,
+            )
+            if actor
+            else None
         ),
     )
 
@@ -57,15 +62,24 @@ def list_notifications(
     if unread_only:
         stmt = stmt.where(Notification.is_read.is_(False))
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-    rows = db.execute(
-        stmt.order_by(Notification.updated_at.desc(), Notification.id.desc()).offset(offset).limit(limit)
-    ).scalars().all()
+    rows = (
+        db.execute(
+            stmt.order_by(Notification.updated_at.desc(), Notification.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        .scalars()
+        .all()
+    )
     actor_ids = {n.actor_id for n in rows if n.actor_id}
     actors = (
         {u.id: u for u in db.execute(select(User).where(User.id.in_(actor_ids))).scalars().all()}
-        if actor_ids else {}
+        if actor_ids
+        else {}
     )
-    return NotificationPageOut(items=[_to_out(n, actors) for n in rows], total=total, unread=_unread(db, user.id))
+    return NotificationPageOut(
+        items=[_to_out(n, actors) for n in rows], total=total, unread=_unread(db, user.id)
+    )
 
 
 @router.get("/unread-count", response_model=UnreadCountOut)
@@ -94,7 +108,9 @@ def delete_all_notifications(db: DbSession, user: CurrentUser) -> Response:
 @router.delete("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_notification(notification_id: uuid.UUID, db: DbSession, user: CurrentUser) -> Response:
     result = db.execute(
-        delete(Notification).where(Notification.id == notification_id, Notification.recipient_id == user.id)
+        delete(Notification).where(
+            Notification.id == notification_id, Notification.recipient_id == user.id
+        )
     )
     if result.rowcount == 0:
         raise NotFoundError("Notification not found")
@@ -105,7 +121,9 @@ def delete_notification(notification_id: uuid.UUID, db: DbSession, user: Current
 @router.post("/{notification_id}/read", response_model=UnreadCountOut)
 def mark_one_read(notification_id: uuid.UUID, db: DbSession, user: CurrentUser) -> UnreadCountOut:
     notification = db.execute(
-        select(Notification).where(Notification.id == notification_id, Notification.recipient_id == user.id)
+        select(Notification).where(
+            Notification.id == notification_id, Notification.recipient_id == user.id
+        )
     ).scalar_one_or_none()
     if notification is None:
         raise NotFoundError("Notification not found")

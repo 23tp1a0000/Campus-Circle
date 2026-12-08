@@ -4,6 +4,7 @@ When a `code` is supplied the response detail is `{"code": ..., "message": ...}`
 so the frontend can react to specific situations (expired OTP, cooldown, ...)
 without parsing prose. Without a code the detail stays a plain string.
 """
+
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -60,8 +61,13 @@ class RateLimitedError(_AppHTTPException):
     default_status = status.HTTP_429_TOO_MANY_REQUESTS
     default_message = "Too many requests"
 
-    def __init__(self, detail: Optional[str] = None, *, code: Optional[str] = None,
-                 retry_after: Optional[int] = None):
+    def __init__(
+        self,
+        detail: Optional[str] = None,
+        *,
+        code: Optional[str] = None,
+        retry_after: Optional[int] = None,
+    ):
         headers = {"Retry-After": str(max(1, int(retry_after)))} if retry_after else None
         super().__init__(detail, code=code, headers=headers)
 

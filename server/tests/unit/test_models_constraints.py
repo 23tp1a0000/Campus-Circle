@@ -1,4 +1,5 @@
 """Model-level constraint tests: unique, check, and self-reference guards."""
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 

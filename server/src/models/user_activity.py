@@ -1,11 +1,12 @@
 import uuid
 from typing import Any, Optional
-from sqlalchemy import ForeignKey, String
-from sqlalchemy import JSON, UUID
+
+from sqlalchemy import JSON, UUID, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
 
 # JSONB reserved for flexible metadata only — core relational facts
 # (listing_id, target_user_id, etc.) always get real foreign-key columns.

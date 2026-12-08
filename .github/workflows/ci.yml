@@ -40,12 +40,20 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE campus_circle_test;"
-      - name: Lint (non-blocking)
-        continue-on-error: true
+      # These now block: the repo is clean, so a regression should fail CI
+      # instead of being silently swallowed by `|| true`.
+      - name: Lint
         run: |
           cd server
-          ruff check . || true
-          black --check . || true
+          ruff check .
+      - name: Format check
+        run: |
+          cd server
+          black --check .
+      - name: Type check
+        run: |
+          cd server
+          mypy src tests
       - name: Run tests
         run: |
           cd server

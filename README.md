@@ -19,8 +19,7 @@ CampusCircle/
 ├── client/     React + Vite frontend
 ├── server/     FastAPI backend, SQLAlchemy models, Alembic migrations
 ├── docs/       Architecture, database, API, security, phase docs
-├── scripts/    Setup/utility scripts
-├── tests/      Cross-cutting/e2e tests
+├── tests/      Cross-cutting/browser e2e tests (tests/e2e)
 └── docker-compose.yml   Local PostgreSQL only
 ```
 
@@ -57,13 +56,30 @@ npm run dev
 
 Open http://localhost:5173. Backend health check: http://localhost:8000/api/v1/health
 
-## Testing
+## Testing and quality gates
+
+CI runs every one of these and fails on any error:
 
 ```bash
+# backend
 cd server
 createdb campus_circle_test
-DATABASE_URL=postgresql+psycopg2://campus_circle:campus_circle@localhost:5432/campus_circle_test pytest
+TEST_DATABASE_URL=postgresql+psycopg2://campus_circle:campus_circle@localhost:5432/campus_circle_test pytest
+ruff check .          # lint
+black --check .       # formatting
+mypy src tests        # types
+
+# frontend
+cd client
+npm run lint
+npm test              # vitest
+npm run build
+npm run verify:csp    # asserts the CSP embedded in dist/index.html
 ```
+
+Backend runtime dependencies live in `server/requirements.txt`; the lint,
+format, type and test tooling is in `server/requirements-dev.txt` and is
+configured in `server/pyproject.toml`.
 
 ## Documentation
 

@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, UniqueConstraint, false
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, Boolean, DateTime, ForeignKey, Index, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
@@ -13,7 +13,10 @@ class ConversationParticipant(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "conversation_participants"
 
     conversation_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
@@ -23,7 +26,9 @@ class ConversationParticipant(Base, UUIDPrimaryKeyMixin):
     # "Delete chat" (for this participant only): hide the thread and never show history before cleared_at.
     hidden_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     cleared_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    is_muted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    is_muted: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     conversation = relationship("Conversation", back_populates="participants")
 

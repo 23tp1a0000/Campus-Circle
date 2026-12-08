@@ -1,4 +1,5 @@
 """Security audit trail. Never pass passwords, OTPs, tokens or secrets here."""
+
 import uuid
 from typing import Optional
 

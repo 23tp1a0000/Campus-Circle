@@ -7,6 +7,7 @@ Idempotent database seed runner.
 Safe to run multiple times — uses get-or-create semantics, never duplicates.
 Real colleges are imported with:  python -m src.seed.import_colleges colleges.csv
 """
+
 import argparse
 
 from src.core.config import settings
@@ -64,7 +65,12 @@ def run(include_dev_colleges: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("--dev-colleges", action="store_true",
-                        help="also load fictional development colleges (refused in production)")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    parser.add_argument(
+        "--dev-colleges",
+        action="store_true",
+        help="also load fictional development colleges (refused in production)",
+    )
     run(include_dev_colleges=parser.parse_args().dev_colleges)

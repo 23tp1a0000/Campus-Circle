@@ -1,18 +1,21 @@
 import uuid
 from typing import Optional
-from sqlalchemy import Boolean, ForeignKey, Integer, String
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class ListingMedia(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "listing_media"
 
     listing_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("listings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     media_url: Mapped[str] = mapped_column(String(500), nullable=False)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)

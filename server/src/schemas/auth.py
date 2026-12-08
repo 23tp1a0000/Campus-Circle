@@ -14,6 +14,7 @@ from src.utils.validation import (
 
 class _Strict(BaseModel):
     """Unknown fields (e.g. is_verified, user_id) are rejected, never ignored."""
+
     model_config = ConfigDict(extra="forbid")
 
 

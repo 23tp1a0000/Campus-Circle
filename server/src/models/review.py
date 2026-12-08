@@ -1,11 +1,12 @@
 import uuid
 from typing import Optional
-from sqlalchemy import CheckConstraint, ForeignKey, Text
-from sqlalchemy import UUID
+
+from sqlalchemy import UUID, CheckConstraint, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
 
 # Database-ready for a future post-sale reputation feature.
 # Not part of the current MVP application workflow.
@@ -24,4 +25,6 @@ class Review(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     rating: Mapped[int] = mapped_column(nullable=False)
     review_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    __table_args__ = (CheckConstraint("rating >= 1 AND rating <= 5", name="ck_review_rating_range"),)
+    __table_args__ = (
+        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_review_rating_range"),
+    )

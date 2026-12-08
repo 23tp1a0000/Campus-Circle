@@ -5,6 +5,7 @@ Filename and Content-Type are only hints. The bytes are checked against the
 real PNG/JPEG signatures, fully decoded with Pillow, then re-encoded as a plain
 JPEG — which drops EXIF/GPS metadata and any payload hidden in the original.
 """
+
 import io
 import os
 from dataclasses import dataclass

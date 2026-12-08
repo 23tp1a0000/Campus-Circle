@@ -1,4 +1,5 @@
 """Centralized logging configuration. Never logs passwords, OTPs, tokens or secrets."""
+
 import logging
 import sys
 

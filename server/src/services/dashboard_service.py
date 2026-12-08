@@ -13,6 +13,8 @@ college. A user with no college on their profile sees an honest "no college"
 state instead of a fabricated one, and un-scoped platform-wide numbers are
 never substituted in as if they were campus figures.
 """
+
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
@@ -81,7 +83,9 @@ def _eligible_listings_stmt(db: Session, user: User):
     active status, scoped to the user's college when they have one."""
     stmt = select(Listing).where(Listing.status == ListingStatus.ACTIVE)
     if user.college_id is not None:
-        stmt = stmt.join(User, Listing.seller_id == User.id).where(User.college_id == user.college_id)
+        stmt = stmt.join(User, Listing.seller_id == User.id).where(
+            User.college_id == user.college_id
+        )
     return stmt
 
 
@@ -92,17 +96,19 @@ def _categories_with_counts(db: Session, user: User) -> list[CategoryWithCountOu
         .group_by(Listing.category_id)
     )
     if user.college_id is not None:
-        count_stmt = count_stmt.join(User, Listing.seller_id == User.id).where(User.college_id == user.college_id)
-    counts = dict(db.execute(count_stmt).all())
+        count_stmt = count_stmt.join(User, Listing.seller_id == User.id).where(
+            User.college_id == user.college_id
+        )
+    counts: dict[uuid.UUID, int] = dict(db.execute(count_stmt).tuples().all())
 
-    categories = db.execute(
-        select(Category).where(Category.is_active.is_(True)).order_by(Category.name)
-    ).scalars().all()
+    categories = (
+        db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
+        .scalars()
+        .all()
+    )
 
     return [
-        CategoryWithCountOut(
-            id=c.id, name=c.name, icon=c.icon, listing_count=counts.get(c.id, 0)
-        )
+        CategoryWithCountOut(id=c.id, name=c.name, icon=c.icon, listing_count=counts.get(c.id, 0))
         for c in categories
     ]
 
@@ -123,7 +129,9 @@ def _featured_listings(db: Session, user: User) -> list[ListingSummaryOut]:
             select(Favorite.listing_id).where(
                 Favorite.user_id == user.id, Favorite.listing_id.in_(listing_ids)
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     return [ListingSummaryOut.from_listing(listing, favorited_ids) for listing in listings]
 
@@ -179,7 +187,9 @@ def _campus_stats(db: Session, user: User) -> CampusStatsOut:
     ).scalar_one()
 
     students = db.execute(
-        select(func.count(User.id)).where(User.college_id == user.college_id, User.is_active.is_(True))
+        select(func.count(User.id)).where(
+            User.college_id == user.college_id, User.is_active.is_(True)
+        )
     ).scalar_one()
 
     active_categories = db.execute(
@@ -206,7 +216,9 @@ def _trending(db: Session, user: User) -> TrendingOut:
 
     def scoped(stmt):
         if college_join:
-            return stmt.join(User, Listing.seller_id == User.id).where(User.college_id == user.college_id)
+            return stmt.join(User, Listing.seller_id == User.id).where(
+                User.college_id == user.college_id
+            )
         return stmt
 
     most_saved_stmt = scoped(
@@ -243,7 +255,9 @@ def _trending(db: Session, user: User) -> TrendingOut:
 
     return TrendingOut(
         most_saved=TrendingMetricOut(label="Most Saved", value=most_saved, available=True),
-        recently_added=TrendingMetricOut(label="Recently Added", value=recently_added, available=True),
+        recently_added=TrendingMetricOut(
+            label="Recently Added", value=recently_added, available=True
+        ),
         selling_fast=TrendingMetricOut(label="Selling Fast", value=selling_fast, available=True),
         # No original/discounted price column exists on Listing yet, so a
         # deals metric cannot be computed truthfully.
@@ -263,6 +277,7 @@ def _unread_notifications(db: Session, user: User) -> int:
 
 def _unread_messages(db: Session, user: User) -> int:
     from src.services import messaging_service  # local import: avoids a module cycle
+
     return messaging_service.unread_total(db, user.id)
 
 

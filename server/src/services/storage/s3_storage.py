@@ -5,6 +5,7 @@ Objects are uploaded with ``ServerSideEncryption=AES256`` and the bucket is
 expected to have "Block all public access" enabled. Keys are prefixed with
 ``AWS_S3_PREFIX`` so multiple environments can share a bucket safely.
 """
+
 from __future__ import annotations
 
 from src.core.config import settings

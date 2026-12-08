@@ -2,6 +2,8 @@
 Authentication routes: registration (mobile -> OTP -> ID upload -> account),
 login/logout and password reset. Business rules live in src/services.
 """
+
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile, status
@@ -33,8 +35,6 @@ from src.schemas.auth import (
     TokenResponse,
     VerifyOTPRequest,
 )
-from datetime import datetime, timezone
-
 from src.services import auth_service
 from src.services.image_validation import validate_college_id_image
 from src.services.storage.base import StorageService
@@ -51,7 +51,9 @@ PASSWORD_RESET_GENERIC_MESSAGE = (
 
 # ------------------------------ registration ------------------------------ #
 @router.post("/send-otp", response_model=SendOTPResponse, dependencies=[Depends(send_otp_limiter)])
-def send_registration_otp(payload: SendOTPRequest, db: DbSession, request: Request) -> SendOTPResponse:
+def send_registration_otp(
+    payload: SendOTPRequest, db: DbSession, request: Request
+) -> SendOTPResponse:
     result = auth_service.start_registration_otp(db, payload.phone, request)
     return SendOTPResponse(
         message="Verification code sent.",
@@ -60,13 +62,17 @@ def send_registration_otp(payload: SendOTPRequest, db: DbSession, request: Reque
     )
 
 
-@router.post("/verify-otp", response_model=RegistrationTokenResponse,
-             dependencies=[Depends(verify_otp_limiter)])
+@router.post(
+    "/verify-otp",
+    response_model=RegistrationTokenResponse,
+    dependencies=[Depends(verify_otp_limiter)],
+)
 def verify_registration_otp(
     payload: VerifyOTPRequest, db: DbSession, storage: Storage, request: Request
 ) -> RegistrationTokenResponse:
     token, expires_in = auth_service.verify_registration_otp(
-        db, payload.phone, payload.otp_code, storage, request)
+        db, payload.phone, payload.otp_code, storage, request
+    )
     return RegistrationTokenResponse(registration_token=token, expires_in=expires_in)
 
 
@@ -81,10 +87,16 @@ def get_registration_session_state(session: RegistrationSessionDep) -> Registrat
     )
 
 
-@router.post("/register/id-card", response_model=IdCardUploadResponse,
-             dependencies=[Depends(register_limiter)])
+@router.post(
+    "/register/id-card",
+    response_model=IdCardUploadResponse,
+    dependencies=[Depends(register_limiter)],
+)
 def upload_college_id(
-    session: RegistrationSessionDep, db: DbSession, storage: Storage, request: Request,
+    session: RegistrationSessionDep,
+    db: DbSession,
+    storage: Storage,
+    request: Request,
     file: UploadFile = File(...),
 ) -> IdCardUploadResponse:
     image = validate_college_id_image(file)
@@ -98,11 +110,18 @@ def remove_college_id(session: RegistrationSessionDep, db: DbSession, storage: S
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(register_limiter)])
+@router.post(
+    "/register",
+    response_model=RegisterResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(register_limiter)],
+)
 def register(
-    payload: RegisterRequest, session: RegistrationSessionDep, db: DbSession,
-    storage: Storage, request: Request,
+    payload: RegisterRequest,
+    session: RegistrationSessionDep,
+    db: DbSession,
+    storage: Storage,
+    request: Request,
 ) -> RegisterResponse:
     user = auth_service.complete_registration(db, session, payload, storage, request)
     return RegisterResponse(
@@ -125,26 +144,36 @@ def logout(ctx: AuthCtx, db: DbSession, request: Request) -> Response:
 
 
 # ----------------------------- password reset ----------------------------- #
-@router.post("/password-reset/send-otp", response_model=MessageResponse,
-             dependencies=[Depends(reset_send_limiter)])
+@router.post(
+    "/password-reset/send-otp",
+    response_model=MessageResponse,
+    dependencies=[Depends(reset_send_limiter)],
+)
 def password_reset_send_otp(payload: PhoneRequest, background: BackgroundTasks) -> MessageResponse:
     # Always the same response; the work happens after it is sent.
     background.add_task(auth_service.process_password_reset_otp_request, payload.phone)
     return MessageResponse(message=PASSWORD_RESET_GENERIC_MESSAGE)
 
 
-@router.post("/password-reset/verify-otp", response_model=PasswordResetTokenResponse,
-             dependencies=[Depends(reset_verify_limiter)])
+@router.post(
+    "/password-reset/verify-otp",
+    response_model=PasswordResetTokenResponse,
+    dependencies=[Depends(reset_verify_limiter)],
+)
 def password_reset_verify_otp(
     payload: VerifyOTPRequest, db: DbSession, request: Request
 ) -> PasswordResetTokenResponse:
     token, expires_in = auth_service.verify_password_reset_otp(
-        db, payload.phone, payload.otp_code, request)
+        db, payload.phone, payload.otp_code, request
+    )
     return PasswordResetTokenResponse(reset_token=token, expires_in=expires_in)
 
 
-@router.post("/password-reset/complete", response_model=MessageResponse,
-             dependencies=[Depends(reset_complete_limiter)])
+@router.post(
+    "/password-reset/complete",
+    response_model=MessageResponse,
+    dependencies=[Depends(reset_complete_limiter)],
+)
 def password_reset_complete(
     payload: PasswordResetCompleteRequest, ctx: PasswordResetCtx, db: DbSession, request: Request
 ) -> MessageResponse:

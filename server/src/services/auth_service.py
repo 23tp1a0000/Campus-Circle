@@ -2,9 +2,11 @@
 Business logic for registration, login, logout and password reset.
 Routes stay thin; every security-relevant decision lives here.
 """
+
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+
 from fastapi import Request
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -12,6 +14,12 @@ from sqlalchemy.orm import Session
 
 from src.core.config import settings
 from src.core.database import SessionLocal
+from src.core.dependencies import (
+    PASSWORD_RESET_PURPOSE,
+    REGISTRATION_PURPOSE,
+    AuthContext,
+    PasswordResetContext,
+)
 from src.core.exceptions import (
     ConflictError,
     InternalAppError,
@@ -39,12 +47,6 @@ from src.models.otp_verification import (
 from src.models.registration_session import RegistrationSession
 from src.models.user import User
 from src.schemas.auth import RegisterRequest
-from src.core.dependencies import (
-    PASSWORD_RESET_PURPOSE,
-    REGISTRATION_PURPOSE,
-    AuthContext,
-    PasswordResetContext,
-)
 from src.services import otp_service
 from src.services.audit_service import log_event
 from src.services.image_validation import ValidatedImage
@@ -76,18 +78,26 @@ def _now() -> datetime:
 # --------------------------------------------------------------------------- #
 def start_registration_otp(db: Session, phone: str, request: Request) -> otp_service.SendResult:
     result = otp_service.send_otp(db, phone, OTP_PURPOSE_REGISTRATION)
-    log_event(db, "REGISTRATION_STARTED", request=request,
-              description=f"OTP requested for {mask_phone(phone)}")
+    log_event(
+        db,
+        "REGISTRATION_STARTED",
+        request=request,
+        description=f"OTP requested for {mask_phone(phone)}",
+    )
     db.commit()
     return result
 
 
 def _discard_incomplete_sessions(db: Session, storage: StorageService, phone: str) -> None:
-    stale = db.execute(
-        select(RegistrationSession).where(
-            RegistrationSession.phone == phone, RegistrationSession.completed_at.is_(None)
+    stale = (
+        db.execute(
+            select(RegistrationSession).where(
+                RegistrationSession.phone == phone, RegistrationSession.completed_at.is_(None)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for old in stale:
         if old.id_card_storage_key:
             storage.delete(storage_key=old.id_card_storage_key)
@@ -113,21 +123,31 @@ def verify_registration_otp(
     )
     db.add(session)
     db.flush()
-    log_event(db, "REGISTRATION_OTP_VERIFIED", request=request,
-              entity_type="registration_session", entity_id=session.id,
-              description=f"Phone {mask_phone(phone)} verified")
+    log_event(
+        db,
+        "REGISTRATION_OTP_VERIFIED",
+        request=request,
+        entity_type="registration_session",
+        entity_id=session.id,
+        description=f"Phone {mask_phone(phone)} verified",
+    )
     db.commit()
 
     token = create_purpose_token(
-        str(session.id), REGISTRATION_PURPOSE,
-        settings.REGISTRATION_TOKEN_EXPIRE_MINUTES, {"phone": phone},
+        str(session.id),
+        REGISTRATION_PURPOSE,
+        settings.REGISTRATION_TOKEN_EXPIRE_MINUTES,
+        {"phone": phone},
     )
     return token, settings.REGISTRATION_TOKEN_EXPIRE_MINUTES * 60
 
 
 def store_registration_id_card(
-    db: Session, session: RegistrationSession, image: ValidatedImage,
-    storage: StorageService, request: Request,
+    db: Session,
+    session: RegistrationSession,
+    image: ValidatedImage,
+    storage: StorageService,
+    request: Request,
 ) -> int:
     new_key = f"verification/{session.id}/{uuid.uuid4().hex}{image.extension}"
     old_key = session.id_card_storage_key
@@ -135,8 +155,13 @@ def store_registration_id_card(
     try:
         session.id_card_storage_key = new_key
         session.id_card_size_bytes = len(image.content)
-        log_event(db, "COLLEGE_ID_UPLOADED", request=request,
-                  entity_type="registration_session", entity_id=session.id)
+        log_event(
+            db,
+            "COLLEGE_ID_UPLOADED",
+            request=request,
+            entity_type="registration_session",
+            entity_id=session.id,
+        )
         db.commit()
     except Exception:
         db.rollback()
@@ -178,8 +203,11 @@ def _abandon_registration(db: Session, storage: StorageService, session_id: uuid
 
 
 def complete_registration(
-    db: Session, session: RegistrationSession, payload: RegisterRequest,
-    storage: StorageService, request: Request,
+    db: Session,
+    session: RegistrationSession,
+    payload: RegisterRequest,
+    storage: StorageService,
+    request: Request,
 ) -> User:
     session_id = session.id
     # Serialise concurrent submissions of the same registration.
@@ -224,9 +252,15 @@ def complete_registration(
             otp = db.get(OTPVerification, locked.otp_verification_id)
             if otp is not None:
                 otp.consumed_at = now
-        log_event(db, "REGISTRATION_COMPLETED", request=request, user_id=user.id,
-                  entity_type="user", entity_id=user.id,
-                  description="Account created; verification pending")
+        log_event(
+            db,
+            "REGISTRATION_COMPLETED",
+            request=request,
+            user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+            description="Account created; verification pending",
+        )
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -265,11 +299,15 @@ def _login_subject(phone: str) -> str:
 
 def _check_login_throttle(db: Session, subject: str, now: datetime) -> None:
     window = timedelta(minutes=settings.LOGIN_LOCKOUT_MINUTES)
-    db.execute(delete(LoginAttempt).where(
-        LoginAttempt.subject_hash == subject, LoginAttempt.created_at <= now - window))
+    db.execute(
+        delete(LoginAttempt).where(
+            LoginAttempt.subject_hash == subject, LoginAttempt.created_at <= now - window
+        )
+    )
     count, oldest = db.execute(
         select(func.count(), func.min(LoginAttempt.created_at)).where(
-            LoginAttempt.subject_hash == subject)
+            LoginAttempt.subject_hash == subject
+        )
     ).one()
     if count >= settings.LOGIN_MAX_FAILED_ATTEMPTS:
         retry_after = int((oldest + window - now).total_seconds()) + 1
@@ -277,7 +315,8 @@ def _check_login_throttle(db: Session, subject: str, now: datetime) -> None:
         db.commit()
         raise RateLimitedError(
             f"Too many failed login attempts. Please try again in {minutes} minute(s).",
-            code="login_throttled", retry_after=retry_after,
+            code="login_throttled",
+            retry_after=retry_after,
         )
 
 
@@ -292,9 +331,13 @@ def login(db: Session, phone: str, password: str, request: Request) -> tuple[str
 
     if user is None or stored_hash is None or not password_ok or not user.is_active:
         db.add(LoginAttempt(subject_hash=subject, ip_address=get_client_ip(request)))
-        log_event(db, "LOGIN_FAILED", request=request,
-                  user_id=user.id if user is not None else None,
-                  description=f"Failed login for {mask_phone(phone)}")
+        log_event(
+            db,
+            "LOGIN_FAILED",
+            request=request,
+            user_id=user.id if user is not None else None,
+            description=f"Failed login for {mask_phone(phone)}",
+        )
         db.commit()
         raise UnauthorizedError(INVALID_CREDENTIALS_MESSAGE, code="invalid_credentials")
 
@@ -312,8 +355,14 @@ def login(db: Session, phone: str, password: str, request: Request) -> tuple[str
     db.add(session)
     db.flush()
     user.last_login_at = now
-    log_event(db, "LOGIN_SUCCESS", request=request, user_id=user.id,
-              entity_type="login_session", entity_id=session.id)
+    log_event(
+        db,
+        "LOGIN_SUCCESS",
+        request=request,
+        user_id=user.id,
+        entity_type="login_session",
+        entity_id=session.id,
+    )
     db.commit()
 
     token = create_access_token(str(user.id), {"sid": str(session.id), "jti": jti})
@@ -322,8 +371,14 @@ def login(db: Session, phone: str, password: str, request: Request) -> tuple[str
 
 def logout(db: Session, ctx: AuthContext, request: Request) -> None:
     ctx.session.revoked_at = _now()
-    log_event(db, "LOGOUT", request=request, user_id=ctx.user.id,
-              entity_type="login_session", entity_id=ctx.session.id)
+    log_event(
+        db,
+        "LOGOUT",
+        request=request,
+        user_id=ctx.user.id,
+        entity_type="login_session",
+        entity_id=ctx.session.id,
+    )
     db.commit()
 
 
@@ -340,8 +395,13 @@ def process_password_reset_otp_request(phone: str) -> None:
             return
         result = otp_service.send_otp(db, phone, OTP_PURPOSE_PASSWORD_RESET, silent_throttle=True)
         if result.sent:
-            log_event(db, "PASSWORD_RESET_REQUESTED", user_id=user.id,
-                      entity_type="user", entity_id=user.id)
+            log_event(
+                db,
+                "PASSWORD_RESET_REQUESTED",
+                user_id=user.id,
+                entity_type="user",
+                entity_id=user.id,
+            )
             db.commit()
     except Exception as exc:  # never surface delivery/DB problems to the caller
         db.rollback()
@@ -358,11 +418,18 @@ def verify_password_reset_otp(
         # Same status/message as a wrong code.
         raise ValidationAppError(otp_service.OTP_UNIFORM_MESSAGE, code="otp_invalid")
     otp = otp_service.verify_otp(db, phone, OTP_PURPOSE_PASSWORD_RESET, code, uniform_errors=True)
-    log_event(db, "PASSWORD_RESET_OTP_VERIFIED", request=request, user_id=user.id,
-              entity_type="user", entity_id=user.id)
+    log_event(
+        db,
+        "PASSWORD_RESET_OTP_VERIFIED",
+        request=request,
+        user_id=user.id,
+        entity_type="user",
+        entity_id=user.id,
+    )
     db.commit()
     token = create_purpose_token(
-        str(user.id), PASSWORD_RESET_PURPOSE,
+        str(user.id),
+        PASSWORD_RESET_PURPOSE,
         settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
         {"phone": phone, "oid": str(otp.id)},
     )
@@ -383,6 +450,13 @@ def complete_password_reset(
         .values(revoked_at=now)
     )
     db.execute(delete(LoginAttempt).where(LoginAttempt.subject_hash == _login_subject(user.phone)))
-    log_event(db, "PASSWORD_RESET_COMPLETED", request=request, user_id=user.id,
-              entity_type="user", entity_id=user.id, description="All sessions revoked")
+    log_event(
+        db,
+        "PASSWORD_RESET_COMPLETED",
+        request=request,
+        user_id=user.id,
+        entity_type="user",
+        entity_id=user.id,
+        description="All sessions revoked",
+    )
     db.commit()

@@ -4,6 +4,7 @@ Alembic (see /server/alembic) is the authoritative schema migration
 mechanism — Base.metadata.create_all() is provided only as a convenience
 for quick local experimentation and is never used against a real database.
 """
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -20,6 +21,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, futu
 
 class Base(DeclarativeBase):
     """Shared declarative base for all ORM models."""
+
     pass
 
 

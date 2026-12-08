@@ -7,6 +7,7 @@ Three kinds of bearer token exist and none is accepted where another is
 expected: access tokens (protected APIs), registration tokens (finish sign-up)
 and password-reset tokens (set a new password).
 """
+
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -24,7 +25,7 @@ from src.core.security import (
     fingerprint,
 )
 from src.models.login_session import LoginSession
-from src.models.otp_verification import OTPVerification, OTP_PURPOSE_PASSWORD_RESET
+from src.models.otp_verification import OTP_PURPOSE_PASSWORD_RESET, OTPVerification
 from src.models.registration_session import RegistrationSession
 from src.models.user import User
 
@@ -63,7 +64,11 @@ def get_auth_context(
     if not payload:
         raise UnauthorizedError("Invalid or expired token")
 
-    user_id, session_id, jti = _as_uuid(payload.get("sub")), _as_uuid(payload.get("sid")), payload.get("jti")
+    user_id, session_id, jti = (
+        _as_uuid(payload.get("sub")),
+        _as_uuid(payload.get("sid")),
+        payload.get("jti"),
+    )
     if user_id is None or session_id is None or not isinstance(jti, str):
         raise UnauthorizedError("Invalid or expired token")
 
@@ -124,7 +129,7 @@ def get_registration_session(
         session is None
         or session.completed_at is not None
         or session.expires_at <= datetime.now(timezone.utc)
-        or session.phone != payload.get("phone")
+        or session.phone != payload.get("phone")  # type: ignore[union-attr]  # payload is not None when session_id was parsed
     ):
         raise invalid
     return session

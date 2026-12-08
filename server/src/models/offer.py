@@ -1,13 +1,13 @@
 import enum
 import uuid
 from typing import Optional
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, Text
+
+from sqlalchemy import UUID, CheckConstraint, ForeignKey, Numeric, Text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.database import Base
-from src.models.mixins import UUIDPrimaryKeyMixin, TimestampMixin
+from src.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class OfferStatus(str, enum.Enum):
@@ -22,7 +22,10 @@ class Offer(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "offers"
 
     listing_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("listings.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("listings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     buyer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
@@ -33,7 +36,10 @@ class Offer(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     amount: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
     message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[OfferStatus] = mapped_column(
-        SAEnum(OfferStatus, name="offer_status"), default=OfferStatus.PENDING, nullable=False, index=True
+        SAEnum(OfferStatus, name="offer_status"),
+        default=OfferStatus.PENDING,
+        nullable=False,
+        index=True,
     )
 
     listing = relationship("Listing", back_populates="offers")

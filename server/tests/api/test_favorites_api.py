@@ -20,20 +20,32 @@ def buyer(make_user):
 
 @pytest.fixture
 def buyer_token(client, buyer):
-    resp = client.post("/api/v1/auth/login", json={"phone": "+919100000001", "password": STRONG_PASSWORD})
+    resp = client.post(
+        "/api/v1/auth/login", json={"phone": "+919100000001", "password": STRONG_PASSWORD}
+    )
     assert resp.status_code == 200, resp.text
     return resp.json()["access_token"]
 
 
 @pytest.fixture
 def active_listing(db):
-    seller = User(full_name="Seller Fav", username="seller_fav", phone="+919100000002",
-                  password_hash=hash_password(STRONG_PASSWORD))
+    seller = User(
+        full_name="Seller Fav",
+        username="seller_fav",
+        phone="+919100000002",
+        password_hash=hash_password(STRONG_PASSWORD),
+    )
     category = Category(name="Furniture Fav Test")
     db.add_all([seller, category])
     db.commit()
-    listing = Listing(seller_id=seller.id, category_id=category.id, title="Study Desk",
-                       price=1200, condition=ListingCondition.GOOD, status=ListingStatus.ACTIVE)
+    listing = Listing(
+        seller_id=seller.id,
+        category_id=category.id,
+        title="Study Desk",
+        price=1200,
+        condition=ListingCondition.GOOD,
+        status=ListingStatus.ACTIVE,
+    )
     db.add(listing)
     db.commit()
     db.refresh(listing)
@@ -74,7 +86,9 @@ def test_remove_favorite(client, buyer_token, active_listing):
     assert client.get("/api/v1/favorites", headers=auth_header(buyer_token)).json() == []
 
 
-def test_removing_a_favorite_that_never_existed_is_not_an_error(client, buyer_token, active_listing):
+def test_removing_a_favorite_that_never_existed_is_not_an_error(
+    client, buyer_token, active_listing
+):
     resp = client.delete(f"/api/v1/favorites/{active_listing.id}", headers=auth_header(buyer_token))
     assert resp.status_code == 200
     assert resp.json()["favorited"] is False
@@ -82,6 +96,7 @@ def test_removing_a_favorite_that_never_existed_is_not_an_error(client, buyer_to
 
 def test_favoriting_a_nonexistent_listing_404s(client, buyer_token):
     import uuid
+
     resp = client.post(f"/api/v1/favorites/{uuid.uuid4()}", headers=auth_header(buyer_token))
     assert resp.status_code == 404
 
