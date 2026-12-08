@@ -4,6 +4,7 @@ import { LogoMark } from './Icon';
 // Only real destinations: every entry maps to an existing route or landing section.
 const FOOTER = {
   Explore: [
+    ['Marketplace', '/#marketplace'],
     ['How It Works', '/#how'],
     ['Benefits', '/#benefits'],
     ['FAQ', '/#faq'],
