@@ -18,10 +18,10 @@ function Thumb({ item }) {
 
 export default function SavedItems({ items, total, onChanged }) {
   return (
-    <section className="cc-ui-card cc-db-side-card">
-      <div className="cc-db-sec-head">
+    <section className="cc-db-panel">
+      <div className="cc-db-panel-head">
         <h2>Saved items</h2>
-        {total > 0 && <Link to="/favorites" className="cc-db-link">View all ({total})</Link>}
+        {total > 0 && <Link to="/favorites" className="cc-db-panel-link">View all ({total})</Link>}
       </div>
       {items.length === 0 ? (
         <DashboardEmptyState
