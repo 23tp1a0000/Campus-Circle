@@ -19,10 +19,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from src.models.category import Category
-from src.models.conversation_participant import ConversationParticipant
 from src.models.favorite import Favorite
 from src.models.listing import Listing, ListingStatus
-from src.models.message import Message
 from src.models.notification import Notification
 from src.models.user import User
 from src.models.user_activity import UserActivity

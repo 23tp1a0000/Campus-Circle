@@ -1,0 +1,8 @@
+target-version = "py311"
+
+[lint.per-file-ignores]
+# This module intentionally re-exports shared fixtures (buyer_token, campus,
+# seller_token, ...) from the marketplace tests so pytest can collect them.
+# Ruff reports both the re-export (F401) and every test signature that re-uses
+# the name (F811); both are expected here.
+"tests/api/test_messaging_notifications_reports_api.py" = ["F401", "F811"]

@@ -8,7 +8,7 @@ from src.models.audit_log import AuditLog
 from src.models.login_session import LoginSession
 from src.models.user import User
 from tests.conftest import (
-    OTHER_PHONE, OTHER_PHONE_E164, STRONG_PASSWORD, TEST_PHONE, TEST_PHONE_E164, auth_header,
+    OTHER_PHONE, OTHER_PHONE_E164, STRONG_PASSWORD, TEST_PHONE, auth_header,
 )
 
 API = "/api/v1/auth"

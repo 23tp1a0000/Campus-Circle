@@ -94,7 +94,7 @@ def _favorited_ids(db: Session, viewer: User, listings: list[Listing]) -> set[uu
     return set(
         db.execute(
             select(Favorite.listing_id).where(
-                Favorite.user_id == viewer.id, Favorite.listing_id.in_([l.id for l in listings])
+                Favorite.user_id == viewer.id, Favorite.listing_id.in_([item.id for item in listings])
             )
         ).scalars().all()
     )

@@ -7,7 +7,10 @@ import pytest
 
 from src.models.listing import Listing, ListingStatus
 from src.models.notification import Notification
-from tests.api.test_marketplace_api import (  # noqa: F401  (fixtures + helpers shared with the marketplace tests)
+# Re-exported on purpose: pytest collects these fixtures through this module, so
+# the names must stay importable here even though this file doesn't use them all
+# directly (see the per-file ignore for F401/F811 in server/ruff.toml).
+from tests.api.test_marketplace_api import (
     API, _login, buyer_token, campus, categories, create, outsider, seller_token,
 )
 from tests.conftest import auth_header, make_image_bytes
@@ -121,7 +124,7 @@ def test_message_validation(client, buyer_token, listing):
     assert client.post(f"{API}/conversations/{cid}/messages", json={"text": "x" * 2001}, headers=h).status_code == 422
 
 
-def test_chat_image_attachment_is_private_and_removable(client, buyer_token, seller_token, chat):
+def test_chat_image_attachment_is_private_and_removable(client, buyer_token, seller_token, chat, outsider):
     photo = client.post(
         f"{API}/conversations/{chat}/messages/attachments",
         params={"kind": "image"},
@@ -166,7 +169,7 @@ def test_voice_note_attachment_round_trip(client, buyer_token, seller_token, cha
     assert response.status_code == 200 and response.headers["content-type"].startswith("audio/wav")
 
 
-def test_chat_attachment_validation_and_participant_only_upload(client, buyer_token, chat):
+def test_chat_attachment_validation_and_participant_only_upload(client, buyer_token, chat, outsider):
     invalid_audio = client.post(
         f"{API}/conversations/{chat}/messages/attachments",
         params={"kind": "audio"},
@@ -231,7 +234,10 @@ def test_mark_notifications_read_and_ownership(client, seller_token, buyer_token
 def test_delete_one_and_all_notifications(client, db, seller_token, buyer_token, campus, chat):
     seller, _ = campus
     say(client, buyer_token, chat, "new message")
-    db.add(Notification(recipient_id=seller.id, type="listing_favorited", message="Someone saved your item"))
+    # Use a visible type: "listing_favorited" notices are intentionally hidden
+    # from the notification list (they only drive the wishlist UI), so they
+    # cannot be used to exercise deletion of visible notifications.
+    db.add(Notification(recipient_id=seller.id, type="report_update", message="Your report was reviewed"))
     db.commit()
     page = client.get(f"{API}/notifications", headers=auth_header(seller_token)).json()
     assert page["total"] == 2 and page["unread"] == 2
