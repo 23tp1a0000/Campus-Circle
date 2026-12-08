@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import categoryIcon from '../dashboard/categoryIcon';
-import { ChevronLeftIcon, ChevronRightIcon, GridIcon, ShoppingBagIcon } from '../icons';
+import { ChevronLeftIcon, ChevronRightIcon, GridIcon } from '../icons';
+import { categoryArt, shortCategoryName } from '../../utils/categoryArt';
 import './explore.css';
 
 // Horizontally scrollable category tiles with scroll-snap, edge fades and arrow buttons.
@@ -45,23 +46,40 @@ export default function CategoryRail({ categories, activeId, onSelect, onOpenAll
         <ChevronLeftIcon width={18} height={18} aria-hidden="true" />
       </button>
       <div className="mk-rail-track" ref={scroller} onScroll={measure} role="group" aria-label="Filter by category">
-        <button type="button" className="mk-rail-tile" aria-pressed={!activeId} onClick={() => onSelect('')}>
-          <span className="mk-rail-icon" aria-hidden="true"><ShoppingBagIcon width={20} height={20} /></span>
-          <span className="mk-rail-name">All</span>
+        <button type="button" className="mk-rail-tile is-all" aria-pressed={!activeId} onClick={() => onSelect('')}>
+          <span className="mk-rail-media" aria-hidden="true">
+            <span className="mk-rail-fallback"><GridIcon width={22} height={22} /></span>
+          </span>
+          <span className="mk-rail-body">
+            <span className="mk-rail-name">All</span>
+            <span className="mk-rail-sub">Everything</span>
+          </span>
         </button>
         {categories.map((c) => {
           const Icon = categoryIcon(c.name);
           const active = activeId === c.id;
+          const art = categoryArt(c.name);
+          const count = c.listing_count || 0;
           return (
             <button key={c.id} type="button" className="mk-rail-tile" aria-pressed={active} onClick={() => onSelect(active ? '' : c.id)} title={c.name}>
-              <span className="mk-rail-icon" aria-hidden="true"><Icon width={20} height={20} /></span>
-              <span className="mk-rail-name">{c.name}</span>
+              <span className="mk-rail-media" aria-hidden="true">
+                {art ? <img src={art} alt="" loading="lazy" /> : <span className="mk-rail-fallback"><Icon width={22} height={22} /></span>}
+              </span>
+              <span className="mk-rail-body">
+                <span className="mk-rail-name">{shortCategoryName(c.name)}</span>
+                <span className="mk-rail-sub">{count > 0 ? `${count} live` : 'Browse'}</span>
+              </span>
             </button>
           );
         })}
         <button type="button" className="mk-rail-tile is-more" onClick={onOpenAll} aria-haspopup="dialog">
-          <span className="mk-rail-icon" aria-hidden="true"><GridIcon width={20} height={20} /></span>
-          <span className="mk-rail-name">All categories</span>
+          <span className="mk-rail-media" aria-hidden="true">
+            <span className="mk-rail-fallback"><GridIcon width={22} height={22} /></span>
+          </span>
+          <span className="mk-rail-body">
+            <span className="mk-rail-name">More</span>
+            <span className="mk-rail-sub">{categories.length} total</span>
+          </span>
         </button>
       </div>
       <button type="button" className="mk-rail-arrow right" onClick={() => page(1)} disabled={edge.end} aria-label="Scroll categories right" tabIndex={edge.end ? -1 : 0}>

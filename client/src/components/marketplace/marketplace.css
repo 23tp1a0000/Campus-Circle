@@ -4,7 +4,7 @@
 .mk-center { justify-content: center; text-align: center; }
 .mk-narrow { max-width: 820px; }
 .mk-page ul { list-style: none; padding: 0; margin: 0; }
-.mk-page a:not(.cc-ui-btn) { color: var(--cc-link); }
+.mk-page a:not(.cc-ui-btn):not(.cc-listing-card-link):not(.cc-sh-action):not(.mk-seller-link) { color: var(--cc-link); }
 .mk-h2 { font-size: 1.2rem; margin: 32px 0 14px; display: flex; align-items: center; gap: 10px; }
 .mk-empty-icon { font-size: 2rem; }
 .mk-empty .cc-ui-btn { margin-top: 10px; }

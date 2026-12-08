@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ListingCard from '../dashboard/ListingCard';
 import CategoryRail from './CategoryRail';
 import FilterPopover from './FilterPopover';
+import BrowseHero from './BrowseHero';
 import CategoryPicker from '../common/CategoryPicker';
 import { SearchIcon, XIcon } from '../icons';
 import { browseListings } from '../../services/listingService';
@@ -104,30 +105,49 @@ export default function ListingBrowser({ mode = 'browse' }) {
   const sub = isSearch ? 'Find books, gadgets, hostel gear and more from verified students on your campus.' : 'Everything your campus is selling — verified students only.';
 
   return (
-    <div className="cc-ui-page mk-page">
-      <header className="cc-ui-head">
-        <div>
-          <span className="cc-ui-eyebrow">{isSearch ? 'Search' : 'Explore'}</span>
-          <h1>{heading}</h1>
-          <p>{sub}</p>
-        </div>
-        {isAuthenticated && <Link to="/sell" className="cc-ui-btn">+ Sell an item</Link>}
-      </header>
-
+    <div className="cc-ui-page mk-page cc-mk">
       {!isAuthenticated ? (
-        <LoginPrompt title="Sign in to browse your campus marketplace" />
+        <>
+          <header className="cc-ui-head">
+            <div>
+              <span className="cc-ui-eyebrow">{isSearch ? 'Search' : 'Explore'}</span>
+              <h1>{heading}</h1>
+              <p>{sub}</p>
+            </div>
+          </header>
+          <LoginPrompt title="Sign in to browse your campus marketplace" />
+        </>
       ) : (
         <>
+          {isSearch ? (
+            <header className="cc-ui-head cc-mk-searchhead">
+              <div>
+                <span className="cc-ui-eyebrow">Search</span>
+                <h1>{heading}</h1>
+              </div>
+            </header>
+          ) : (
+            <BrowseHero
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onSubmit={() => update({ q: searchText.trim() })}
+              onSell={() => { window.location.assign('/sell'); }}
+              total={state.total}
+            />
+          )}
+
           {categories.length > 0 && (
             <CategoryRail categories={categories} activeId={category} onSelect={(id) => update({ category: id })} onOpenAll={() => setPickerOpen(true)} />
           )}
 
-          <div className="cc-ui-card mk-toolbar">
-            <form className="mk-tsearch cc-ui-searchfield" role="search" onSubmit={(e) => { e.preventDefault(); update({ q: searchText.trim() }); }}>
-              <label htmlFor="mk-q" className="mk-sr">Search listings</label>
-              <SearchIcon width={18} height={18} aria-hidden="true" />
-              <input id="mk-q" type="search" className="cc-ui-input" placeholder="Search books, calculators, cycles…" value={searchText} maxLength={100} onChange={(e) => setSearchText(e.target.value)} />
-            </form>
+          <div className="mk-toolbar">
+            {isSearch && (
+              <form className="mk-tsearch cc-ui-searchfield" role="search" onSubmit={(e) => { e.preventDefault(); update({ q: searchText.trim() }); }}>
+                <label htmlFor="mk-q" className="mk-sr">Search listings</label>
+                <SearchIcon width={18} height={18} aria-hidden="true" />
+                <input id="mk-q" type="search" className="cc-ui-input" placeholder="Search books, calculators, cycles…" value={searchText} maxLength={100} onChange={(e) => setSearchText(e.target.value)} />
+              </form>
+            )}
             <label htmlFor="mk-sort" className="mk-sr">Sort by</label>
             <select id="mk-sort" className="cc-ui-select" value={sort} onChange={(e) => update({ sort: e.target.value })}>
               {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -137,6 +157,9 @@ export default function ListingBrowser({ mode = 'browse' }) {
               onApply={(v) => update({ condition: v.condition, min_price: v.min_price, max_price: v.max_price })}
               onReset={() => update({ condition: '', min_price: '', max_price: '' })}
             />
+            <span className="mk-toolbar-count">
+              {state.loading ? 'Loading…' : `${state.total} ${state.total === 1 ? 'item' : 'items'}`}
+            </span>
           </div>
 
           {hasFilters && (
@@ -171,7 +194,7 @@ export default function ListingBrowser({ mode = 'browse' }) {
             </EmptyState>
           ) : (
             <>
-              <div className="mk-resultbar"><p className="mk-count">{state.total} {state.total === 1 ? 'item' : 'items'}</p></div>
+              <h2 className="mk-grid-title">{hasFilters ? 'Filtered results' : 'Fresh on campus'}</h2>
               <ul className="cc-ui-grid mk-grid">
                 {state.items.map((l) => <li key={l.id} className="mk-grid-item"><ListingCard listing={l} /></li>)}
               </ul>
