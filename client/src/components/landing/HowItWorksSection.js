@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Art, Icon } from './Icon';
+import { Icon } from './Icon';
 import { prefersReducedMotion, wait } from './hooks';
 
-const SEARCH_TEXT = 'Scientific Calculator';
+const SEARCH_TEXT = 'scientific calculator';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-// scroll progress (0-1) at which each step card activates in the desktop story
-const STEP_AT = [0.02, 0.22, 0.48, 0.72];
+const STEP_AT = [0.02, 0.24, 0.5, 0.74];
+
+const STEPS = [
+  { n: '01', title: 'Search your campus', text: 'Filter by category, price and condition. Everything you see is from students at your own college.' },
+  { n: '02', title: 'Check the student', text: 'Every profile shows their college, department and verification badge before you message.' },
+  { n: '03', title: 'Chat and agree', text: 'Ask about condition, photos and history, then settle on a fair price in a private chat.' },
+  { n: '04', title: 'Meet and exchange', text: 'Pick a public spot on campus, inspect the item in person, and hand it over.' },
+];
 
 export default function HowItWorksSection() {
   const sectionRef = useRef(null);
@@ -19,9 +25,7 @@ export default function HowItWorksSection() {
 
   useEffect(() => {
     alive.current = true;
-    return () => {
-      alive.current = false;
-    };
+    return () => { alive.current = false; };
   }, []);
 
   const startTyping = useCallback(async () => {
@@ -35,12 +39,12 @@ export default function HowItWorksSection() {
     for (let i = 1; i <= SEARCH_TEXT.length; i += 1) {
       if (!alive.current) return;
       setTyped(SEARCH_TEXT.slice(0, i));
-      await wait(65);
+      await wait(62);
     }
     if (alive.current) setShowResults(true);
   }, []);
 
-  // activate each step when it comes into view (mobile / tablet / reduced motion)
+  // Mobile / reduced-motion: reveal each card on its own as it scrolls in.
   useEffect(() => {
     const cards = cardRefs.current.filter(Boolean);
     if (prefersReducedMotion()) {
@@ -55,21 +59,23 @@ export default function HowItWorksSection() {
           if (!en.isIntersecting) return;
           io.unobserve(en.target);
           en.target.classList.add('on');
-          if (en.target === cards[0]) startTyping();
         }),
-      { threshold: 0.45 }
+      { threshold: 0.4 }
     );
     cards.forEach((c) => io.observe(c));
+    startTyping();
     return () => io.disconnect();
   }, [startTyping]);
 
-  // desktop: vertical scroll drives a horizontal track
+  // Desktop: vertical scroll scrubs the horizontal track.
   useEffect(() => {
     const section = sectionRef.current;
     const track = trackRef.current;
     const bar = barRef.current;
     if (!section || !track || !bar) return undefined;
-    const desk = window.matchMedia('(min-width:1000px) and (min-height:700px) and (prefers-reduced-motion:no-preference)');
+    const desk = window.matchMedia(
+      '(min-width:1000px) and (min-height:700px) and (prefers-reduced-motion:no-preference)'
+    );
     let ticking = false;
 
     const frame = () => {
@@ -83,10 +89,9 @@ export default function HowItWorksSection() {
       const r = section.getBoundingClientRect();
       const total = section.offsetHeight - vh;
       const hp = clamp(-r.top / total);
-      const dist = Math.max(0, track.scrollWidth - window.innerWidth);
+      const dist = Math.max(0, track.scrollWidth - window.innerWidth + 48);
       track.style.transform = `translate3d(${-hp * dist}px,0,0)`;
       bar.style.transform = `scaleX(${hp})`;
-      if (hp > 0.04) startTyping();
       cardRefs.current.forEach((c, i) => {
         if (c && hp > STEP_AT[i]) c.classList.add('on');
       });
@@ -106,82 +111,110 @@ export default function HowItWorksSection() {
       window.removeEventListener('resize', req);
       desk.removeEventListener('change', req);
     };
-  }, [startTyping]);
+  }, []);
 
-  const setCard = (i) => (el) => {
-    cardRefs.current[i] = el;
-  };
+  const setCard = (i) => (el) => { cardRefs.current[i] = el; };
 
   return (
-    <section className="hiw white" id="how" aria-labelledby="t-how" ref={sectionRef}>
-      <div className="hiw-stick">
-        <div className="wrap sh" style={{ marginBottom: 0 }}>
+    <section className="hiw2" id="how" aria-labelledby="t-how" ref={sectionRef}>
+      <div className="hiw2-stick">
+        <div className="wrap hiw2-head">
           <span className="eb" data-rv><Icon name="rocket" />How it works</span>
-          <h2 className="h2" id="t-how" data-rv="mask">From need to access in four simple steps.</h2>
+          <h2 className="h2" id="t-how" data-rv="mask">
+            From &ldquo;I need one&rdquo; to <span className="grad-text">in your bag.</span>
+          </h2>
+          <p className="sub" data-rv style={{ '--i': 1 }}>
+            Four steps, no shipping, no strangers — just students on your campus.
+          </p>
         </div>
-        <div className="hiw-track" id="hiwTrack" ref={trackRef}>
-          <article className="hw" ref={setCard(0)}>
-            <div className={`hw-vis${showResults ? ' show' : ''}`} id="hw1">
-              <div className="tbox">
+
+        <div className="hiw2-track" ref={trackRef}>
+          {/* step 1 — live search mock */}
+          <article className="hiw2-card" ref={setCard(0)}>
+            <div className="hc-vis">
+              <div className="searchbox">
                 <Icon name="search" />
-                <span id="typed">{typed}</span>
+                <span>{typed || '\u00a0'}</span>
                 <i className="caret" />
               </div>
-              <div id="res1">
-                <div className="rrow">
-                  <span className="th"><Art name="calc" /></span>
-                  <span><b>Scientific Calculator</b><small>ABC College · Like New</small></span>
-                  <span className="p">₹600</span>
+              <div className={`searchres${showResults ? ' show' : ''}`}>
+                <div className="srrow">
+                  <img src="/landing/cat-calculator.jpg" alt="" width="64" height="64" loading="lazy" />
+                  <span><b>Scientific Calculator</b><small>ABC College · Like new</small></span>
+                  <span className="srp">₹600</span>
                 </div>
-                <div className="rrow" style={{ marginTop: 8 }}>
-                  <span className="th"><Art name="calc" /></span>
-                  <span><b>Scientific Calculator</b><small>ABC College · Good</small></span>
-                  <span className="p">₹520</span>
+                <div className="srrow">
+                  <img src="/landing/cat-labkit.jpg" alt="" width="64" height="64" loading="lazy" />
+                  <span><b>Drawing &amp; Lab Kit</b><small>ABC College · Good</small></span>
+                  <span className="srp">₹450</span>
                 </div>
               </div>
             </div>
-            <div><div className="hw-n">01</div><h3>Discover</h3><p>Search for what you need.</p></div>
+            <StepText {...STEPS[0]} />
           </article>
-          <article className="hw" ref={setCard(1)}>
-            <div className="hw-vis">
-              <div className="prof">
-                <span className="avatar">AM</span>
-                <div><b>Aarav M.</b><div className="mute" style={{ fontSize: '.88rem' }}>B.Tech · ABC College</div></div>
+
+          {/* step 2 — verified profile mock */}
+          <article className="hiw2-card" ref={setCard(1)}>
+            <div className="hc-vis">
+              <div className="profcard">
+                <span className="prof-av">AM</span>
+                <div className="prof-body">
+                  <b>Aarav Mehta</b>
+                  <small>B.Tech · Computer Science</small>
+                  <span className="prof-badge"><Icon name="check" />College ID verified</span>
+                </div>
               </div>
-              <span className="vbig"><Icon name="check" />Verified Student</span>
-              <div className="mc-row"><span className="rate"><Icon name="star" />4.8</span><span className="chip">Member of ABC College</span></div>
-            </div>
-            <div><div className="hw-n">02</div><h3>Verify</h3><p>See who you&apos;re dealing with.</p></div>
-          </article>
-          <article className="hw" ref={setCard(2)}>
-            <div className="hw-vis">
-              <div className="msgs">
-                <div className="msg a" style={{ '--k': 0 }}>Is this still available?</div>
-                <div className="msg b" style={{ '--k': 1 }}>Yes! Can we meet near the library?</div>
-                <div className="msg a" style={{ '--k': 2 }}>Sure. Would you take ₹550?</div>
-              </div>
-            </div>
-            <div><div className="hw-n">03</div><h3>Connect</h3><p>Chat, ask questions and make an offer.</p></div>
-          </article>
-          <article className="hw" ref={setCard(3)}>
-            <div className="hw-vis" style={{ padding: 0 }}>
-              <span className="loc-tag"><Icon name="pin" />Library Entrance</span>
-              <div className="swap-vis">
-                <svg className="st-art" viewBox="0 0 70 140" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
-                  <use href="#stu" width="70" height="140" style={{ '--shirt': '#5B3DF5', '--skin': '#B7785A', '--hair': '#1A1420', '--pack': '#F6B04A' }} />
-                </svg>
-                <svg className="st-art" viewBox="0 0 70 140" aria-hidden="true" preserveAspectRatio="xMinYMax meet" style={{ transform: 'scaleX(-1)' }}>
-                  <use href="#stu" width="70" height="140" style={{ '--shirt': '#fff', '--skin': '#8C593D', '--hair': '#120D10', '--pack': '#2D6BFF' }} />
-                </svg>
-                <svg className="item" viewBox="0 0 120 120" aria-hidden="true"><use href="#a-calc" width="120" height="120" /></svg>
+              <div className="prof-stats">
+                <span><b>12</b><small>exchanges</small></span>
+                <span><b>4.8</b><small>rating</small></span>
+                <span><b>3y</b><small>on campus</small></span>
               </div>
             </div>
-            <div><div className="hw-n">04</div><h3>Exchange</h3><p>Meet at a convenient campus location.</p></div>
+            <StepText {...STEPS[1]} />
           </article>
-          <div className="hw-end"><span>Simple.</span><span>Local.</span><span>Student-focused.</span></div>
+
+          {/* step 3 — chat mock */}
+          <article className="hiw2-card" ref={setCard(2)}>
+            <div className="hc-vis">
+              <div className="chatmock">
+                <div className="bub in">Is the calculator still available?</div>
+                <div className="bub out">Yes! Used it for one semester.</div>
+                <div className="bub in">Would you take ₹550?</div>
+                <div className="bub out">Deal — library at 4?</div>
+              </div>
+            </div>
+            <StepText {...STEPS[2]} />
+          </article>
+
+          {/* step 4 — meetup photo */}
+          <article className="hiw2-card" ref={setCard(3)}>
+            <div className="hc-vis hc-vis-photo">
+              <img
+                src="/landing/hero-exchange.jpg"
+                alt="Students meeting on campus to exchange academic items"
+                width="800"
+                height="600"
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="meet-tag"><Icon name="pin" />Library steps · 4:00 PM</span>
+            </div>
+            <StepText {...STEPS[3]} />
+          </article>
         </div>
-        <div className="hiw-bar" aria-hidden="true"><i id="hiwBar" ref={barRef} /></div>
+
+        <div className="hiw2-bar" aria-hidden="true"><i ref={barRef} /></div>
       </div>
     </section>
+  );
+}
+
+function StepText({ n, title, text }) {
+  return (
+    <div className="hc-copy">
+      <span className="hc-n">{n}</span>
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </div>
   );
 }

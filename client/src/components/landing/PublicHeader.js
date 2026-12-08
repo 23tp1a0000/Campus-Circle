@@ -4,11 +4,11 @@ import { useAuth } from '../../context/AuthContext';
 import { Icon, LogoMark } from './Icon';
 
 const LINKS = [
-  ['Home', '/#top'],
-  ['About', '/#about'],
+  ['Marketplace', '/#marketplace'],
   ['How It Works', '/#how'],
   ['Benefits', '/#benefits'],
   ['Safety', '/#safety'],
+  ['FAQ', '/#faq'],
 ];
 
 export default function PublicHeader() {
