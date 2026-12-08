@@ -3,17 +3,19 @@ import { Link } from 'react-router-dom';
 import categoryIcon from './categoryIcon';
 import DashboardEmptyState from './DashboardEmptyState';
 import CategoryPicker from '../common/CategoryPicker';
-import { ChevronRightIcon, GridIcon } from '../icons';
+import SectionHead from '../common/SectionHead';
+import { GridIcon } from '../icons';
+import { categoryArt, categoryTone, shortCategoryName } from '../../utils/categoryArt';
 
-const VISIBLE = 8;
+const VISIBLE = 7; // 7 ranked tiles + the "All" tile fill a 4x2 grid exactly
 
-/** Tighter label for the tile; the full name stays in the tooltip/aria. */
-function shortName(name = '') {
-  const clean = name.replace(/^Academic\s+/i, '').replace(/\s+Equipment$/i, '');
-  return clean.length > 14 ? `${clean.slice(0, 13)}…` : clean;
-}
-
-// Show the busiest categories plus a searchable picker for the full list.
+/**
+ * Image-led category grid.
+ *
+ * Each tile is a photo with a gradient scrim and a two-word label, so the block
+ * reads at a glance instead of demanding that you parse eight text rows. The
+ * busiest categories rank first; the last tile opens the full picker.
+ */
 export default function QuickCategories({ categories = [] }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const total = categories.length;
@@ -22,59 +24,62 @@ export default function QuickCategories({ categories = [] }) {
     [categories]
   );
   const visible = ranked.slice(0, VISIBLE);
-  const maxCount = Math.max(1, ...ranked.map((c) => c.listing_count || 0));
 
   return (
-    <section className="cc-db-panel" aria-labelledby="cc-db-cats-title">
-      <div className="cc-db-panel-head">
-        <div>
-          <h2 id="cc-db-cats-title">Browse by category</h2>
-          <p className="cc-db-panel-sub">Jump straight to what students are listing.</p>
-        </div>
-        <Link to="/marketplace" className="cc-db-panel-link">View all</Link>
-      </div>
+    <section className="cc-db-panel cc-db-cats-panel" aria-labelledby="cc-db-cats-title">
+      <SectionHead
+        id="cc-db-cats-title"
+        eyebrow="Shop by category"
+        title="Browse"
+        count={total}
+        actionLabel="Marketplace"
+        actionTo="/marketplace"
+      />
 
       {total === 0 ? (
-        <DashboardEmptyState icon={<GridIcon width={22} height={22} />} title="No categories available yet." />
+        <DashboardEmptyState icon={<GridIcon width={22} height={22} />} title="No categories yet." />
       ) : (
-        <div className="cc-db-cats">
+        <div className="cc-db-cat-grid">
           {visible.map((category) => {
             const Icon = categoryIcon(category.name);
             const count = category.listing_count || 0;
+            const art = categoryArt(category.name);
             return (
               <Link
                 key={category.id}
                 to={`/marketplace?category=${category.id}`}
-                className="cc-db-cat"
+                className={`cc-db-cat-tile tone-${categoryTone(category.name)}${art ? ' has-art' : ''}`}
                 title={category.name}
               >
-                <span className="cc-db-cat-icon" aria-hidden="true">
-                  <Icon width={18} height={18} />
-                </span>
-                <strong className="cc-db-cat-name">{shortName(category.name)}</strong>
-                <span className="cc-db-cat-count">
-                  {count > 0 ? `${count} live` : 'Post one'}
-                </span>
-                <span className="cc-db-cat-bar" aria-hidden="true">
-                  <i style={{ width: `${Math.max(count > 0 ? 9 : 0, (count / maxCount) * 100)}%` }} />
+                {art ? (
+                  <img src={art} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="cc-db-cat-fallback" aria-hidden="true">
+                    <Icon width={30} height={30} />
+                  </span>
+                )}
+                <span className="cc-db-cat-scrim" aria-hidden="true" />
+                <span className="cc-db-cat-label">
+                  <strong>{shortCategoryName(category.name)}</strong>
+                  {count > 0 && <em>{count} live</em>}
                 </span>
               </Link>
             );
           })}
+
           <button
             type="button"
-            className="cc-db-cat cc-db-cat-all"
+            className="cc-db-cat-tile cc-db-cat-all"
             onClick={() => setPickerOpen(true)}
             aria-haspopup="dialog"
             aria-label={`Browse all ${total} categories`}
           >
-            <span className="cc-db-cat-icon" aria-hidden="true">
-              <GridIcon width={18} height={18} />
+            <span className="cc-db-cat-fallback" aria-hidden="true">
+              <GridIcon width={30} height={30} />
             </span>
-            <strong className="cc-db-cat-name">All {total}</strong>
-            <span className="cc-db-cat-count">
-              categories
-              <ChevronRightIcon width={13} height={13} aria-hidden="true" />
+            <span className="cc-db-cat-label">
+              <strong>All {total}</strong>
+              <em>Categories</em>
             </span>
           </button>
         </div>

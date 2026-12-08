@@ -33,6 +33,11 @@ export default function ListingCard({ listing, onFavoriteChanged, compact = fals
           <div className="cc-listing-card-placeholder"><ImageIcon width={28} height={28} /></div>
         )}
         {ribbon && <span className={`cc-listing-card-ribbon ${ribbon.toLowerCase()}`}>{ribbon}</span>}
+        {!ribbon && listing.condition && (
+          <span className="cc-listing-card-tag">
+            {CONDITION_LABELS[listing.condition] || listing.condition}
+          </span>
+        )}
         {listing.seller?.is_verified && (
           <span className="cc-listing-card-verified"><ShieldCheckIcon width={12} height={12} /> Verified</span>
         )}
@@ -48,10 +53,6 @@ export default function ListingCard({ listing, onFavoriteChanged, compact = fals
         <h3 className="cc-listing-card-title">
           <Link to={`/listings/${listing.id}`} className="cc-listing-card-link">{listing.title}</Link>
         </h3>
-        <p className="cc-listing-card-meta">
-          {listing.condition && <span className="cc-listing-card-condition">{CONDITION_LABELS[listing.condition] || listing.condition}</span>}
-          {listing.category_name && <span>{listing.category_name}</span>}
-        </p>
         {listing.location && (
           <p className="cc-listing-card-location"><MapPinIcon width={12} height={12} aria-hidden="true" /> {listing.location}</p>
         )}

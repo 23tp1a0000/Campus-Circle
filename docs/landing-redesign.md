@@ -503,3 +503,90 @@ counts — only college-wide `campus_stats`. The first pass therefore rendered
 | `pytest` | **243 passed** |
 | `/tmp/full_e2e.py` | **23 / 23** |
 | `/tmp/e2e_api.py` | **42 / 42** |
+
+## 10. Image-led dashboard and marketplace
+
+### 10.1 The brief
+
+> Add images to the Home dashboard, cut the text, and fit in as many useful
+> sections as possible without making the screen complex or clumsy — premium UI,
+> proper structure — and do the same for the marketplace.
+
+### 10.2 Artwork
+
+Ten product photographs were generated for this project (not stock), all shot
+to one recipe — a single subject on a soft light-grey seamless background — so
+the catalogue reads as one storefront:
+
+| File | Category |
+|---|---|
+| `market/laptops.jpg` | Laptops |
+| `market/calculators.jpg` | Calculators |
+| `market/books.jpg` | Books |
+| `market/stationery.jpg` | Stationery |
+| `market/bicycles.jpg` | Bicycles |
+| `market/mobile-phones.jpg` | Mobile Phones |
+| `market/electronics.jpg` | Electronics |
+| `market/furniture.jpg` | Furniture |
+| `market/lab-equipment.jpg` | Academic / Lab Equipment |
+| `market/sports-equipment.jpg`, `market/accessories.jpg` | Sports, Accessories |
+
+`market/stationery.jpg` is a re-crop of the textbooks shot and
+`market/hostel-items.jpg` a re-crop of the study chair — used only where a
+category has no photograph of its own.
+
+`client/src/utils/categoryArt.js` maps category name → photo with an exact-name
+table plus keyword fallbacks. **Categories without an honest photograph get a
+tinted gradient tile with their own icon, never another category's photo** — the
+first pass shipped "Drafters" showing a stack of books, which reads as a bug.
+
+### 10.3 Dashboard
+
+| Section | Change |
+|---|---|
+| Hero | Static photo band replaced with a real photograph card: **campus exchange photo** (the same image the landing hero uses, so the product is continuous), a live "N items live" tag, the student's identity, verify link and own-listing count |
+| Categories | Text rows → **4×2 photo-tile grid** (seven busiest + an "All 15" tile that opens the picker). Two-word labels over a gradient scrim; counts only shown when non-zero |
+| New: sell banner | Slim editorial strip using a **campus film still**, one clear "Sell an item" path |
+| New: trading on campus | Faces of real sellers from the featured listings — people instead of prose |
+| Listing cards | Now photo-led: condition badge sits **on** the image, price leads, title is secondary, seller pinned to the bottom. Fewer rows of text per card |
+| Section heads | One shared `SectionHead` (eyebrow + title + count + single action) replaces prose sub-titles across every panel |
+
+### 10.4 Marketplace
+
+- **New masthead** (`BrowseHero`): "Everything your campus is selling." with an
+  inline search field, a three-photo collage, and live count — replacing a plain
+  heading followed by a second card of controls.
+- **Category rail** rebuilt as **132 px photo cards** (image, name, live count)
+  with the selected tile outlined in brand colour, replacing text pills.
+- Toolbar is now a quiet rule-separated row with a live item count instead of
+  another nested card, and results get a "Fresh on campus" heading.
+- Listing cards inherit the photo-led treatment from the dashboard.
+
+### 10.5 Bugs found and fixed while verifying
+
+| Issue | Cause | Fix |
+|---|---|---|
+| Category grid collapsed to 1000 px tall with a phantom gap | my new `.cc-sh` class **collided with the app shell root class** `.cc-sh` (the whole page wrapper) | renamed the section head to `.cc-sec-head*` |
+| Featured grid rendered one card per row | the `.cc-db-listing-grid` rules were lost in the CSS block replacement | restored as a 3-up grid |
+| Category art 404s | two images hit the generation limit mid-batch | generated them as distinct crops |
+| Duplicate tile imagery | two categories shared one photo | art removed; those tiles fall back to tinted gradient + icon |
+| Card titles rendered in link-violet | `.mk-page a:not(.cc-ui-btn)` caught the stretched card link | excluded card / section-head links |
+| Two sell CTAs on mobile marketplace | inline link and mobile button both visible | inline link hidden below 980 px |
+
+### 10.6 Verified
+
+- Dashboard: populated **and** empty states, desktop 1440, tablet 900, mobile 390.
+- Marketplace: browse, search (`/search?q=…`), listing detail, favourites.
+- Zero console errors, zero failed requests, zero broken images on every screen.
+
+### 10.7 Gates
+
+| Gate | Result |
+|---|---|
+| `eslint src/` | clean |
+| `vitest run` | 35 / 35 |
+| `npm run build` | ✓ |
+| `npm run verify:csp` | verified |
+| `ruff` / `black` / `mypy` | clean |
+| `pytest` | **243 passed** |
+| full E2E · API E2E | **23 / 23** · **42 / 42** |

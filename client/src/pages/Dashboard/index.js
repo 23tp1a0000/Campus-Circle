@@ -12,6 +12,7 @@ import RecentActivity from '../../components/dashboard/RecentActivity';
 import SavedItems from '../../components/dashboard/SavedItems';
 import CampusStats from '../../components/dashboard/CampusStats';
 import TrendingCampus from '../../components/dashboard/TrendingCampus';
+import SellBanner, { CampusPeople } from '../../components/dashboard/SellBanner';
 import { AlertTriangleIcon } from '../../components/icons';
 import '../../components/dashboard/dashboard.css';
 
@@ -58,13 +59,7 @@ export default function Dashboard() {
 
   return (
     <div className="cc-db">
-      <WelcomeHero
-        userName={shownUser.full_name}
-        user={shownUser}
-        campusStats={data.campus_stats}
-        completion={data.profile_completion}
-        myStats={data.my_stats}
-      />
+      <WelcomeHero user={shownUser} campusStats={data.campus_stats} myStats={data.my_stats} />
 
       <StatCards
         myStats={data.my_stats}
@@ -74,6 +69,8 @@ export default function Dashboard() {
       />
 
       <VerificationBanner status={shownUser.verification_status} isVerified={shownUser.is_verified} />
+
+      <SellBanner />
 
       <div className="cc-db-cols">
         <div className="cc-db-col">
@@ -90,6 +87,7 @@ export default function Dashboard() {
             categories={data.categories}
             trending={data.trending}
           />
+          <CampusPeople listings={data.featured_listings} />
           <ProfileCompletionCard completion={data.profile_completion} />
           <RecentActivity activity={data.recent_activity} />
           <SavedItems
