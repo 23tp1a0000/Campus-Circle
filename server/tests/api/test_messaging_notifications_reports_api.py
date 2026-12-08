@@ -59,6 +59,27 @@ def test_start_conversation_is_idempotent_and_rejects_own_listing(client, seller
     assert detail["conversation_id"] == first.json()["id"]
 
 
+def test_direct_conversations_are_scoped_to_the_buyers_campus(
+    client, buyer_token, campus, outsider
+):
+    same_campus_student, _ = campus
+    same_campus = client.post(
+        f"{API}/conversations",
+        json={"user_id": str(same_campus_student.id)},
+        headers=auth_header(buyer_token),
+    )
+    assert same_campus.status_code == 200, same_campus.text
+    assert same_campus.json()["other_user"]["id"] == str(same_campus_student.id)
+
+    cross_campus = client.post(
+        f"{API}/conversations",
+        json={"user_id": str(outsider.id)},
+        headers=auth_header(buyer_token),
+    )
+    assert cross_campus.status_code == 404
+    assert cross_campus.json()["detail"] == "Student not found"
+
+
 def test_cannot_open_chat_for_hidden_or_sold_listings(client, db, seller_token, buyer_token, listing, outsider):
     outsider_token = _login(client, "+919100000013")
     assert open_chat(client, outsider_token, listing["id"]).status_code == 404
