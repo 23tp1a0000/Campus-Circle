@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { useReveal } from './hooks';
 
 const FAQS = [
   ['What is Campus Circle?', 'Campus Circle is a student-focused marketplace where college students can buy, sell, and exchange useful academic and campus essentials.'],
@@ -9,6 +10,36 @@ const FAQS = [
   ['How can I contact a seller?', 'Use the platform to message the seller, ask about the item, and negotiate a time and place to meet on campus.'],
   ['How can I stay safe during an exchange?', 'Meet in a public campus location, inspect the item before completing the exchange, and communicate clearly before making any handoff.'],
 ];
+
+/** One accordion row. The `in` reveal class is owned by React state, so opening
+ *  a different row (which re-renders every row) can never hide a revealed one. */
+function FaqItem({ q, a, index, isOpen, onToggle }) {
+  const [ref, shown] = useReveal();
+  return (
+    <div
+      ref={ref}
+      data-rv
+      className={`fq${isOpen ? ' open' : ''}${shown ? ' in' : ''}`}
+      style={{ '--i': Math.min(index, 3) }}
+    >
+      <h3>
+        <button
+          type="button"
+          id={`fq${index}`}
+          aria-expanded={isOpen}
+          aria-controls={`fa${index}`}
+          onClick={onToggle}
+        >
+          <span>{q}</span>
+          <span className="pm"><Icon name={isOpen ? 'minus' : 'plus'} /></span>
+        </button>
+      </h3>
+      <div className="pa" id={`fa${index}`} role="region" aria-labelledby={`fq${index}`}>
+        <div><p>{a}</p></div>
+      </div>
+    </div>
+  );
+}
 
 export default function FaqSection() {
   const [open, setOpen] = useState(0);
@@ -21,28 +52,16 @@ export default function FaqSection() {
           <h2 className="h2" id="faq-title" data-rv="mask">Frequently Asked Questions</h2>
         </div>
         <div className="faq" id="faqList">
-          {FAQS.map(([q, a], i) => {
-            const isOpen = open === i;
-            return (
-              <div className={`fq${isOpen ? ' open' : ''}`} data-rv style={{ '--i': Math.min(i, 3) }} key={q}>
-                <h3>
-                  <button
-                    type="button"
-                    id={`fq${i}`}
-                    aria-expanded={isOpen}
-                    aria-controls={`fa${i}`}
-                    onClick={() => setOpen(isOpen ? -1 : i)}
-                  >
-                    <span>{q}</span>
-                    <span className="pm"><Icon name="plus" /></span>
-                  </button>
-                </h3>
-                <div className="pa" id={`fa${i}`} role="region" aria-labelledby={`fq${i}`}>
-                  <div><p>{a}</p></div>
-                </div>
-              </div>
-            );
-          })}
+          {FAQS.map(([q, a], i) => (
+            <FaqItem
+              key={q}
+              q={q}
+              a={a}
+              index={i}
+              isOpen={open === i}
+              onToggle={() => setOpen(open === i ? -1 : i)}
+            />
+          ))}
         </div>
       </div>
     </section>

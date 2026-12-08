@@ -287,3 +287,135 @@ Behaviour confirmed in the browser:
 - Generated media is committed to `client/public/` because it is only 6.3 MB
   and needs to be served as a static asset; everything is excluded from
   transformation and is never imported by JS.
+
+
+---
+
+## 8. Follow-up round (review feedback)
+
+Three issues were raised after the first review, plus a scope extension.
+
+### 8.1 The hero film was invisible
+
+**Reported:** "the background video animation is not clearly visible".
+
+**Cause:** measured in the browser, the wash over the video started at
+`rgba(248,248,252,.984)` and only fell to `.46` at the far right edge, and the
+video itself carried a `blur(1.6px)`. The moving image was effectively fogged out.
+
+**Fix:**
+- Removed the blur; raised the grade to `saturate(1.14) contrast(1.06)`.
+- The wash is now a thin directional veil (`.82 → .08`) instead of a near-opaque
+  sheet, so the motion, colour and depth all read.
+- Copy legibility moved to a **local scrim** that only covers the copy column
+  and fades out by ~86 %, so the film is untouched across the rest of the frame.
+- Added a soft white halo to the solid headline lines only. It is deliberately
+  **not** applied to the gradient line, where a text-shadow paints behind a
+  transparent fill and washes it out.
+- Deeper gradient for the accent line (`#4322D6 → #6A34E4 → #0B6E86`), since the
+  light cyan disappeared over bright frames.
+- Drift animation widened and slowed to 32 s so the movement is perceptible.
+
+**The footage itself was also replaced.** The old film was built from
+`hero-exchange.jpg`, the same photo used in the hero card, so once it became
+visible the page showed the same picture twice. A new two-scene film was
+rendered from two new, dedicated photographs:
+
+| Asset | Scene |
+|---|---|
+| `film-quad.jpg` | Students walking a sunlit campus quadrangle at golden hour |
+| `film-library.jpg` | A university library reading room in warm afternoon light |
+
+The film is now 24 s: Ken-Burns over both scenes with cross-dissolves, a
+duotone violet→amber grade, vignette and drifting light leak, plus a
+**ping-pong pass** (forward then reversed) so the loop point is invisible.
+Poster regenerated from frame 0.
+
+### 8.2 FAQ items vanished on click
+
+**Reported:** "when I click on + option it is disappearing".
+
+**Cause:** the reveal system adds an `in` class imperatively via
+`useScrollReveal`. In `FaqSection` the same element's `className` is *also*
+derived from React state (`fq open`), so opening any row re-rendered every row
+and React rewrote `className` — dropping `in`. The reveal CSS
+(`opacity: 0; transform: translateY(28px); filter: blur(6px)`) then hid the
+items again. Measured before/after:
+
+```
+BEFORE: item 0 = "fq open in" (opacity 1)   item 1 = "fq in" (opacity 1)
+AFTER : item 0 = "fq"         (opacity 0)   item 1 = "fq open" (opacity 0)
+```
+
+**Fix:** a new `useReveal()` hook holds the shown state in React, and the class
+is composed into the same string React renders. `FaqSection` was split into an
+`FaqItem` child so each row owns its own reveal. The icon also swaps to a real
+minus (`i-minus`) when open rather than rotating a plus into a cross.
+
+Verified by clicking through five rows in a row: no item ever drops to
+`opacity: 0`, and the icon set tracks the open row exactly.
+
+`FaqSection` was the only component combining a dynamic `className` with
+`data-rv` (confirmed by grep), so no other section was affected.
+
+### 8.3 Signup, login and OTP redesign
+
+**Reference:** a glassmorphic OTP-verification animation — frosted tiles,
+glowing focus, fluid transitions.
+
+Everything is implemented in `components/auth/`, so it applies to **every**
+auth screen (login, signup, OTP, password steps) because they all render
+through `AuthShell`.
+
+**Ambient layer.** A photographic backdrop (`film-quad.jpg`) under a
+violet/indigo tint, with three blurred orbs drifting on long loops, so the
+glass panels have real colour and motion to refract. The card itself is frosted
+(`backdrop-filter: blur(40px) saturate(1.7)`) and fades up on mount.
+
+**Per-step imagery.** `AuthShell` now maps each step to its own photograph,
+kicker, headline and promise:
+
+| Step | Photo | Headline |
+|---|---|---|
+| 1 — your number | `auth-portrait.jpg` | "Your campus already has what you need." |
+| 2 — verification | `auth-portrait-otp.jpg` | "One code. A campus you can trust." |
+| default | `film-library.jpg` | "Built for students, powered by community." |
+
+The photo cross-fades with a slow drift on change, sits under a gradient veil,
+and the panel carries step ticks along its bottom edge that light up as the
+flow advances. The copy staggers in per bullet.
+
+**The OTP field** was rebuilt as the centrepiece:
+
+- Six frosted glass tiles with an inset highlight and soft drop shadow.
+- The focused tile **lifts** (`translateY(-4px) scale(1.045)`), gains a violet
+  border and runs a breathing glow animation.
+- A **travelling accent bar** appears under the active tile.
+- A **ripple** expands and fades from each tile as a digit lands.
+- Filled tiles tint violet; once all six are present the whole row locks into a
+  green **complete** state with a scale pulse.
+- A thin gradient **progress meter** under the row fills as digits arrive.
+- Arrow-key navigation added alongside the existing backspace and paste
+  handling; every animation is disabled under `prefers-reduced-motion`.
+
+**Inputs and buttons.** Fields are frosted panels that lift and glow on focus;
+the primary button carries an animated brand gradient.
+
+**Verification of the real flow:** driven in a headless browser against the
+live API — entered a new mobile number, sent the OTP, typed the code read from
+the dev OTP log, and confirmed the app advanced to `/account-setup` with zero
+console errors. Mobile (390×844) re-checked after fixing a dropped
+`grid-template-columns` rule that had left the card at two columns.
+
+### 8.4 Gates re-run after this round
+
+| Gate | Result |
+|---|---|
+| `eslint src/ scripts/` | clean |
+| `vitest run` | 35 / 35 |
+| `npm run build` | 243 modules, 2.47 s |
+| `npm run verify:csp` | verified |
+| `pytest` | **242 passed** |
+| `/tmp/full_e2e.py` | **23 / 23** |
+| `/tmp/e2e_api.py` | **42 / 42** |
+| 11 public routes | all clean, zero console errors |
