@@ -83,3 +83,32 @@ class BlockOut(BaseModel):
 
 class BlockedUserOut(PersonBrief):
     blocked_at: datetime
+
+
+class SharedMediaItem(BaseModel):
+    id: uuid.UUID
+    message_type: str
+    media_url: str
+    created_at: datetime
+    sender_id: uuid.UUID
+
+
+class ConversationInfoOut(BaseModel):
+    """Everything the chat's info panel shows, for one conversation."""
+
+    id: uuid.UUID
+    other_user: PersonBrief
+    college_name: Optional[str] = None
+    member_since: Optional[datetime] = None
+    active_listings: int = 0
+    listings_sold: int = 0
+    message_count: int = 0
+    first_message_at: Optional[datetime] = None
+    last_message_at: Optional[datetime] = None
+    my_messages: int = 0
+    their_messages: int = 0
+    shared_media: list[SharedMediaItem] = []
+    shared_media_total: int = 0
+    is_muted: bool = False
+    is_blocked_by_me: bool = False
+    blocked_me: bool = False

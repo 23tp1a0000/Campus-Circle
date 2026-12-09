@@ -2,6 +2,7 @@ import api from './api';
 
 export const listConversations = () => api.get('/conversations').then((r) => r.data);
 export const getConversation = (id) => api.get(`/conversations/${id}`).then((r) => r.data);
+export const getConversationInfo = (id) => api.get(`/conversations/${id}/info`).then((r) => r.data);
 export const startConversation = (listingId) =>
   api.post('/conversations', { listing_id: listingId }).then((r) => r.data);
 export const listMessages = (id, after) =>

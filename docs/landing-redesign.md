@@ -789,3 +789,113 @@ Both now pass clean, so they are useful again.
 | `ruff` / `black` / `mypy` | clean |
 | `pytest` | **243 passed** |
 | full E2E · messaging E2E · API E2E | **30 / 30** · **0 failures** · **23 / 23** |
+
+---
+
+## 13. Listing detail fixes + the Messages redesign
+
+Two follow-ups from review, plus a page rebuilt to the supplied reference.
+
+### 13.1 The sticky buy box painted over the seller card
+
+The reported symptom: on a listing page, scrolling made the item's title and
+price ride on top of whatever was underneath. Measuring it at `scrollTop 400`
+showed the buy box spanning `6–452` while the seller card sat at `205–393` — a
+full overlap, not a z-index flicker.
+
+The cause is how sticky works with siblings. A `position: sticky` element never
+reflows the content around it: it lifts out of flow for the duration of its
+stick and paints on top. The buy box and the seller card were siblings in the
+same column, so once the buy box stuck, the seller card scrolled underneath it.
+
+Two attempts that did **not** work, kept here so they are not tried again:
+
+- wrapping sticky in its own grid item — the very same overlap
+- disabling the entrance animation — no effect; the identity `transform` was a
+  red herring, not the cause
+
+What actually fixed it: give the sticky element a column of its own. The page is
+now a slot grid, and the gallery, story and seller share the left column while
+the buy box owns the right one entirely:
+
+```
+'gallery buy'
+'story   buy'
+'story   seller'
+```
+
+Now the sticky element stops at the bottom of its own column and physically
+cannot reach the seller card. Verified at 0/200/400/600/900px of scroll: the
+buy box tracks its column exactly and the seller card never intersects it.
+
+### 13.2 Back button
+
+The breadcrumb had no way back, and clicking "Marketplace" loses the filters you
+arrived with. Added a `← Back` button beside the breadcrumb, with a deliberate
+fallback chain:
+
+1. `location.state.from`, when a link passed it
+2. browser history, **only** if `document.referrer` is same-origin
+3. this listing's category, then the marketplace
+
+Step 2 is the interesting one. The first version used `history.length > 1`,
+which is true for essentially every tab — so a direct visit (bookmark, shared
+link, typed URL) walked the user out of the app. Gating on the referrer keeps
+"Back" inside CampusCircle.
+
+### 13.3 Messages
+
+The inbox and thread were functional but flat: a list of rows, a thread, no
+sense of who you are talking to. It is now the three-column layout from the
+reference — inbox, thread, details rail — with the mobile reference's
+single-pane stack below 820px.
+
+**New backend surface.** The details rail could not be built honestly from what
+the API returned, so `GET /api/v1/conversations/{id}/info` was added:
+
+| Field | Meaning |
+|---|---|
+| `other_user`, `college_name`, `member_since` | who you are talking to |
+| `active_listings`, `listings_sold` | their track record on campus |
+| `message_count`, `my_messages`, `their_messages` | chat stats, per caller |
+| `first_message_at`, `last_message_at` | when it started |
+| `shared_media[]`, `shared_media_total` | photos and voice notes exchanged |
+
+Shared media is fetched from its own endpoint rather than derived from the
+messages on screen: the thread only keeps a recent window, so deriving it would
+silently miss older photos. Messages the caller deleted for themselves are
+excluded, so the panel never resurfaces something they removed. Non-participants
+get 404, exactly like the thread itself.
+
+**Interface:** per-person avatar gradients with a verified dot, All/Unread/Muted
+tabs with live counts, "You:" prefixes on your own previews, unread badges that
+survive a muted chat (mute silences notifications, it does not hide the count),
+a details rail with stats/shared media/report/block/delete, and an info toggle in
+the thread header. Attachments, voice notes, camera capture, unsend, block and
+mute all already existed and still work.
+
+**One bug found by testing it:** toggling mute from the details rail left the
+button reading "Unmute notifications" after unmuting. The panel kept a one-shot
+snapshot of the conversation and preferred it over the live object the parent
+patches. Fixed by making the parent's state win, since that is what the action
+updates.
+
+### 13.4 Verified
+
+- overlap fixed at five scroll depths; sticky contained by its column
+- Back: from a filtered marketplace → returns to it; direct visit → falls back to the category, never out of the app
+- details rail: opens/closes, 4 stat tiles, shared-media tiles render
+- send a message, search filters to zero with the empty message, tabs report live counts
+- mute → "Chat muted" toast → Muted tab count 1 → unmute restores the label
+- 1440 / 1180 / 390, zero horizontal scroll, zero console errors
+
+### 13.5 Gates
+
+| Gate | Result |
+|---|---|
+| `eslint src/` | clean |
+| `vitest run` | 35 / 35 |
+| `npm run build` | ✓ |
+| `ruff` / `black` / `mypy` | clean |
+| `pytest` | **246 passed** (3 new for the info endpoint) |
+| full E2E · messaging E2E · API E2E | **0 failures** · **0 failures** · **23 / 23** |
