@@ -14,6 +14,7 @@ from src.schemas.listing import (
     ListingDetailOut,
     ListingPageOut,
     ListingUpdateRequest,
+    MyListingsOverviewOut,
 )
 from src.services import listing_service
 from src.services.storage.base import StorageService
@@ -68,6 +69,11 @@ def read_my_listings(
     status_filter: Optional[ListingStatus] = Query(default=None, alias="status"),
 ) -> list[ListingCardOut]:
     return listing_service.my_listings(db, user, status_filter)
+
+
+@router.get("/mine/overview", response_model=MyListingsOverviewOut)
+def read_my_listings_overview(db: DbSession, user: CurrentUser) -> MyListingsOverviewOut:
+    return listing_service.my_listings_overview(db, user)
 
 
 @router.post(

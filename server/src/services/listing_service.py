@@ -11,7 +11,7 @@ reveal that a hidden listing exists. Owners can always see their own listings
 import re
 import uuid
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import UploadFile
@@ -40,6 +40,8 @@ from src.schemas.listing import (
     ListingSellerDetailOut,
     ListingTrustOut,
     ListingUpdateRequest,
+    MyListingInsightOut,
+    MyListingsOverviewOut,
     PublicProfileOut,
 )
 from src.services.listing_image_validation import validate_listing_image
@@ -714,3 +716,68 @@ def public_profile(db: Session, viewer: User, user_id: uuid.UUID) -> PublicProfi
         rating_average=round(float(rating_avg), 1) if rating_avg is not None else None,
         listings=_cards(db, viewer, list(active)),
     )
+
+
+def my_listings_overview(db: Session, owner: User) -> MyListingsOverviewOut:
+    """Counters for the seller workspace, in one query per fact.
+
+    Views and saves are read from the listing rows the owner already owns;
+    conversations are counted from the real conversation table so the number
+    reflects actual chats started, not a guess.
+    """
+    rows = (
+        db.execute(
+            select(Listing).where(
+                Listing.seller_id == owner.id, Listing.status != ListingStatus.REMOVED
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    listing_ids = [row.id for row in rows]
+    favorite_counts: dict[uuid.UUID, int] = {}
+    conversation_counts: dict[uuid.UUID, int] = {}
+    if listing_ids:
+        for listing_id, count in db.execute(
+            select(Favorite.listing_id, func.count(Favorite.id))
+            .where(Favorite.listing_id.in_(listing_ids))
+            .group_by(Favorite.listing_id)
+        ).all():
+            favorite_counts[listing_id] = count
+        for conversation_listing_id, count in db.execute(
+            select(Conversation.listing_id, func.count(Conversation.id))
+            .where(Conversation.listing_id.in_(listing_ids))
+            .group_by(Conversation.listing_id)
+        ).all():
+            if conversation_listing_id is not None:
+                conversation_counts[conversation_listing_id] = count
+
+    now = datetime.now(timezone.utc)
+    overview = MyListingsOverviewOut()
+    for row in rows:
+        overview.total += 1
+        status = row.status
+        if status == ListingStatus.ACTIVE:
+            overview.active += 1
+            overview.active_value += float(row.price)
+        elif status == ListingStatus.RESERVED:
+            overview.reserved += 1
+        elif status == ListingStatus.SOLD:
+            overview.sold += 1
+        overview.total_value += float(row.price)
+        overview.total_views += row.views_count
+        overview.total_saves += favorite_counts.get(row.id, 0)
+        created = row.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        overview.insights.append(
+            MyListingInsightOut(
+                listing_id=row.id,
+                views=row.views_count,
+                saves=favorite_counts.get(row.id, 0),
+                conversations=conversation_counts.get(row.id, 0),
+                days_listed=max(0, (now - created).days),
+            )
+        )
+    return overview
