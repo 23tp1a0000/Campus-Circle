@@ -2,6 +2,15 @@
 .cc-sh-content.is-messages-page { display: flex; flex: 1 1 0; min-height: 0; overflow: hidden; padding: 0; }
 .cc-chatpage { width: 100%; max-width: none; min-height: 0; flex: 1 1 0; display: flex; flex-direction: column; padding: 0; }
 
+/* Inbox | thread | details.
+
+   Everything used to be white with 1px #eceef5 hairlines, so the three
+   regions read as one sheet and you could not tell where the conversation
+   list ended and the message area began. Each region now owns a surface:
+   the list is a white panel, the message canvas is tinted, and the chrome
+   (thread header, composer) is white on top of it. */
+.cc-chat { background: var(--cc-chat-canvas); }
+
 /* inbox | thread | details */
 .cc-chat {
   display: grid;
@@ -16,8 +25,10 @@
 
 .cc-chat-list {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
-  border-right: 1px solid var(--cc-border);
+  border-right: 1px solid var(--cc-border-strong);
   background: var(--cc-surface-solid);
+  box-shadow: 6px 0 20px -18px rgba(16, 24, 40, .55);
+  z-index: 2;
 }
 .cc-chat-listbody { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .cc-chat-pane { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--cc-surface-solid); }
@@ -118,7 +129,7 @@
 .cc-convs { list-style: none; margin: 0; padding: 6px 8px 14px; display: grid; gap: 1px; }
 .cc-conv { position: relative; border-radius: 15px; transition: background-color .15s; }
 .cc-conv:hover { background: var(--cc-hover); }
-.cc-conv.is-active { background: var(--cc-brand-tint); }
+.cc-conv.is-active { background: var(--cc-brand-tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-brand) 18%, transparent); }
 .cc-conv.is-active::before {
   content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px;
   border-radius: 0 3px 3px 0; background: var(--cc-brand);
@@ -172,6 +183,8 @@
   display: flex; align-items: center; gap: 8px;
   padding: 9px 12px; border-bottom: 1px solid var(--cc-border); min-height: 62px;
   background: var(--cc-surface-solid);
+  box-shadow: 0 6px 18px -18px rgba(16, 24, 40, .5);
+  position: relative; z-index: 3;
 }
 .cc-thread-back {
   display: none; flex: none; width: 36px; height: 36px; border-radius: 50%;
@@ -213,7 +226,7 @@
 .cc-thread-ltext small { color: var(--cc-text-muted); font-size: .78rem; }
 .cc-thread-note { margin: 8px 16px 0; color: var(--cc-warn-ink); font-size: .82rem; }
 
-.cc-msgs-wrap { position: relative; flex: 1; min-height: 0; display: flex; background: var(--cc-surface-solid); }
+.cc-msgs-wrap { position: relative; flex: 1; min-height: 0; display: flex; background: var(--cc-chat-canvas); }
 .mk-msgs {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 2px;
@@ -224,8 +237,14 @@
 .mk-msgs-empty { margin: auto; color: var(--cc-text-muted); text-align: center; max-width: 280px; }
 .mk-msg-skel { height: 40px; width: 55%; border-radius: 20px; margin-bottom: 10px; }
 .mk-msg-skel.r { margin-left: auto; width: 40%; }
-.mk-day { text-align: center; margin: 14px 0 8px; }
-.mk-day span { font-size: .72rem; font-weight: 700; color: var(--cc-text-faint); background: var(--cc-inset); padding: 3px 12px; border-radius: 999px; }
+.mk-day { display: flex; align-items: center; gap: 12px; margin: 16px 0 10px; }
+.mk-day::before, .mk-day::after { content: ''; flex: 1; height: 1px; background: var(--cc-border); }
+.mk-day span {
+  flex: none; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--cc-text-muted); background: var(--cc-surface-solid);
+  border: 1px solid var(--cc-border); padding: 4px 12px; border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+}
 .cc-msg-row { display: flex; flex-direction: column; margin-top: 8px; }
 .cc-msg-row.cont { margin-top: 2px; }
 .cc-msg-row.mine { align-items: flex-end; }
@@ -235,7 +254,12 @@
 .mk-msg { padding: 9px 14px; border-radius: 20px; line-height: 1.4; font-size: .93rem; word-break: break-word; overflow-wrap: anywhere; -webkit-touch-callout: none; }
 .mk-msg p { margin: 0; white-space: pre-wrap; }
 .mk-msg.mine { background: var(--cc-grad); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 16px -12px rgba(74, 105, 238, .9); }
-.mk-msg.theirs { background: var(--cc-inset); color: var(--cc-text); border-bottom-left-radius: 6px; border: 1px solid var(--cc-border); }
+.mk-msg.theirs {
+  background: var(--cc-surface-solid); color: var(--cc-text);
+  border-bottom-left-radius: 6px;
+  border: 1px solid var(--cc-border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 16px -14px rgba(16, 24, 40, .5);
+}
 .mk-msg.sending { opacity: .65; }
 .mk-msg.failed { outline: 2px solid var(--cc-bad-border); }
 .mk-msg.is-deleted { background: transparent; border: 1px dashed var(--cc-border-strong); color: var(--cc-text-faint); }
@@ -255,6 +279,8 @@
   display: flex; flex: none; align-items: flex-end; gap: 8px;
   padding: 10px 14px max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--cc-border); background: var(--cc-surface-solid);
+  box-shadow: 0 -6px 18px -18px rgba(16, 24, 40, .5);
+  position: relative; z-index: 3;
 }
 .cc-compose-tools { display: flex; align-items: center; gap: 4px; flex: none; }
 .cc-compose-tool { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--cc-text-muted); cursor: pointer; }
@@ -269,8 +295,39 @@
 .cc-send:hover:not(:disabled) { transform: translateY(-1px); }
 .cc-send:disabled { opacity: .4; cursor: not-allowed; }
 .cc-blocked-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--cc-border); background: var(--cc-inset); color: var(--cc-text-muted); font-size: .88rem; }
-.cc-msg-image-open { display: block; max-width: 100%; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: zoom-in; }
-.cc-msg-image { display: block; max-width: min(320px, 100%); max-height: 320px; border-radius: 12px; object-fit: contain; }
+/* A photo message is a frame, not a padded text bubble. Without `.is-media`
+   the bubble's 9px/14px padding and 20px radius left a coloured band around
+   the picture, and `object-fit: contain` made the box a fixed square. */
+.mk-msg.is-media { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.cc-msg-image-open {
+  /* fit-content so the coloured frame ends exactly where the photo does —
+     a block-level button stretched to the row's max-width instead. */
+  position: relative; display: inline-block; width: fit-content; max-width: 100%; padding: 0; cursor: zoom-in;
+  line-height: 0;
+  border-radius: 16px; overflow: hidden;
+  border: 2px solid var(--cc-brand);
+  background: var(--cc-inset);
+  box-shadow: 0 8px 22px -14px rgba(74, 105, 238, .75);
+  transition: border-color .16s, transform .16s var(--cc-ease-out), box-shadow .16s;
+}
+.cc-msg-image-open:hover { border-color: var(--cc-brand-ink); transform: translateY(-1px); box-shadow: 0 12px 26px -14px rgba(74, 105, 238, .85); }
+.cc-msg-image-open:focus-visible { outline: 2px solid var(--cc-ring); outline-offset: 3px; }
+.cc-msg-row.theirs .cc-msg-image-open { border-color: var(--cc-border-strong); box-shadow: 0 8px 22px -16px rgba(16, 24, 40, .45); }
+/* Inline width/aspect-ratio from the natural size; these only keep the
+   placeholder sane before the photo decodes. */
+.cc-msg-image {
+  display: block; height: auto; line-height: 0;
+  max-width: 100%; max-height: 320px;
+  object-fit: contain;
+  border-radius: 13px;
+}
+/* pending state while the blob is still being fetched / decoded */
+.cc-msg-media-loading {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px; border-radius: 16px;
+  background: var(--cc-inset); border: 1px solid var(--cc-border);
+  font-size: .8rem; color: var(--cc-text-muted);
+}
 .cc-msg-audio { display: block; width: min(320px, 100%); max-width: 100%; }
 .cc-msg-media-loading, .cc-msg-media-error { font-size: .8rem; color: var(--cc-text-muted); }
 .mk-drop .mk-upload-actions { justify-content: center; }
