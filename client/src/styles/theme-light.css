@@ -19,6 +19,9 @@ body.cc-body-light {
   --cc-surface: #ffffff;
   --cc-surface-solid: #ffffff;
   --cc-inset: #f6f7fb;
+  /* Message canvas sits *under* the white chrome so the thread reads as its
+     own surface instead of one continuous white sheet. */
+  --cc-chat-canvas: #f4f6fc;
   --cc-hover: #f1f3f9;
   --cc-media-bg: #eef0f7;
   --cc-on-media: rgba(255, 255, 255, 0.88);

@@ -48,9 +48,15 @@ const merge = (current, incoming) => {
   return [...real, ...current.filter((m) => m.local)];
 };
 
-function MessageMedia({ message, onImageClick }) {
+// Frame bounds for a shared photo: landscape is capped by width, portrait by
+// height, so neither direction leaves dead space inside the coloured frame.
+const MEDIA_MAX_W = 300;
+const MEDIA_MAX_H = 320;
+
+function MessageMedia({ message, onImageClick, onLoaded }) {
   const [url, setUrl] = useState(message.media_url?.startsWith('blob:') ? message.media_url : '');
   const [error, setError] = useState(false);
+  const [dims, setDims] = useState(null);
 
   useEffect(() => {
     if (!message.media_url || message.media_url.startsWith('blob:')) return undefined;
@@ -73,8 +79,25 @@ function MessageMedia({ message, onImageClick }) {
   if (!url) return <span className="cc-msg-media-loading" role="status">Loading attachment…</span>;
   if (message.message_type === 'IMAGE') {
     return (
-      <button type="button" className="cc-msg-image-open" onClick={() => onImageClick(url)} aria-label="Open shared photo">
-        <img className="cc-msg-image" src={url} alt="Shared in this chat" />
+      <button
+        type="button" className="cc-msg-image-open"
+        onClick={() => onImageClick(url)} aria-label="Open shared photo"
+      >
+        <img
+          className="cc-msg-image" src={url} alt="Shared in this chat"
+          // Size the frame from the photo's own pixels. `fit-content` alone
+          // measures the image's *intrinsic* width (760px here), so the
+          // coloured frame ended up wider than the picture it wraps.
+          style={dims ? {
+            aspectRatio: `${dims.w} / ${dims.h}`,
+            width: dims.w >= dims.h ? MEDIA_MAX_W : `calc(${MEDIA_MAX_H}px * ${(dims.w / dims.h).toFixed(4)})`,
+          } : undefined}
+          onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+            if (w && h) setDims({ w, h });
+            onLoaded?.();
+          }}
+        />
       </button>
     );
   }
@@ -198,6 +221,19 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
     nearBottom.current = near;
     setShowJump(!near);
   };
+
+  // Attachments arrive asynchronously (blob fetched, then decoded). The
+  // useLayoutEffect above runs before either finishes, so the scroller's
+  // scrollHeight is still too small and the last image ends up below the fold.
+  // Re-pin once the real dimensions are known — but never yank the view away
+  // from someone who has scrolled up to read history.
+  const pinToBottom = useCallback(() => {
+    if (!nearBottom.current) return;
+    requestAnimationFrame(() => {
+      const el = scroller.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }, []);
   const jump = () => { const el = scroller.current; el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); };
 
   // Close the bubble menu on outside click / Esc.
@@ -517,13 +553,13 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
         <div className={`cc-msg-row ${m.is_mine ? 'mine' : 'theirs'}${cont ? ' cont' : ''}`}>
           <div className="cc-msg-menuwrap">
             <div
-              className={`mk-msg ${m.is_mine ? 'mine' : 'theirs'}${m.local ? ' sending' : ''}${m.failed ? ' failed' : ''}${m.is_deleted ? ' is-deleted' : ''}`}
+              className={`mk-msg ${m.is_mine ? 'mine' : 'theirs'}${m.local ? ' sending' : ''}${m.failed ? ' failed' : ''}${m.is_deleted ? ' is-deleted' : ''}${m.message_type === 'IMAGE' || m.message_type === 'AUDIO' ? ' is-media' : ''}`}
               onTouchStart={canMenu ? () => startPress(m.id) : undefined} onTouchEnd={endPress} onTouchMove={endPress} onTouchCancel={endPress}
               onContextMenu={canMenu ? (e) => { if (e.pointerType === 'touch') e.preventDefault(); } : undefined}
             >
               {m.is_deleted ? <p className="cc-msg-unsent">{m.is_mine ? 'You unsent a message' : 'Message unsent'}</p> : (
                 m.message_type === 'IMAGE' || m.message_type === 'AUDIO'
-                  ? <MessageMedia message={m} onImageClick={setPhotoUrl} />
+                  ? <MessageMedia message={m} onImageClick={setPhotoUrl} onLoaded={pinToBottom} />
                   : <p>{m.text}</p>
               )}
               {m.failed && (
