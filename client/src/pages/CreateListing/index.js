@@ -3,15 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import ListingFormFields, { EMPTY_LISTING } from '../../components/listings/ListingFormFields';
 import { parseListingError, validateListing } from '../../components/listings/listingErrors';
 import ImageUploader from '../../components/marketplace/ImageUploader';
+import ListingPreview from '../../components/listings/ListingPreview';
 import { LoginPrompt, isUnauthorized } from '../../components/marketplace/Feedback';
 import { MAX_IMAGES } from '../../components/marketplace/constants';
 import { createListing } from '../../services/listingService';
 import { getCategories } from '../../services/marketplaceService';
 import { useAuth } from '../../context/AuthContext';
 import '../../components/marketplace/marketplace.css';
+import '../../components/marketplace/uploader.css';
+import './create.css';
 
 export default function CreateListing() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = useState(EMPTY_LISTING);
   const [images, setImages] = useState([]);
@@ -60,31 +63,52 @@ export default function CreateListing() {
   if (!isAuthenticated) return <div className="cc-ui-page"><LoginPrompt title="Sign in to sell an item" /></div>;
 
   return (
-    <div className="cc-ui-page mk-page mk-narrow">
-      <header className="cc-ui-head">
+    <div className="cc-ui-page cc-sell">
+      <header className="cc-sell-head">
         <div>
           <span className="cc-ui-eyebrow">Sell</span>
           <h1>List an item</h1>
-          <p>Add clear photos and an honest description — buyers on your campus will see it right away.</p>
         </div>
-        <Link to="/my-listings" className="cc-ui-btn ghost">My listings</Link>
+        <div className="cc-sell-head-actions">
+          <span className="cc-sell-step">Photos first, then details</span>
+          <Link to="/my-listings" className="cc-ui-btn ghost sm">My listings</Link>
+        </div>
       </header>
-      <form className="cc-ui-card mk-form" onSubmit={submit} noValidate aria-busy={busy}>
-        <div ref={summaryRef} tabIndex={-1} aria-live="assertive">
-          {formError && <div className="cc-ui-alert error" role="alert">{formError}</div>}
-          {catError && <div className="cc-ui-alert error">Couldn’t load categories. Refresh the page to try again.</div>}
+
+      <form className="cc-sell-grid" onSubmit={submit} noValidate aria-busy={busy}>
+        {/* left: gallery */}
+        <div className="cc-sell-side">
+          <section className="cc-sell-panel cc-sell-photos" aria-labelledby="cc-sell-photos-title">
+            <ImageUploader items={images} onChange={setImages} max={MAX_IMAGES} disabled={busy} />
+          </section>
+          <section className="cc-sell-panel cc-sell-preview" aria-label="Buyer preview">
+            <ListingPreview values={values} cover={images[0]?.url} seller={user} />
+          </section>
         </div>
-        <ListingFormFields values={values} errors={errors} categories={categories} disabled={busy} onChange={setValues} />
-        <ImageUploader items={images} onChange={setImages} max={MAX_IMAGES} disabled={busy} />
-        {busy && (
-          <div className="mk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Upload progress">
-            <span style={{ width: `${progress}%` }} />
+
+        {/* right: details + submit */}
+        <section className="cc-sell-panel cc-sell-details" aria-labelledby="cc-sell-details-title">
+          <h2 className="cc-sell-panel-title" id="cc-sell-details-title">Item details</h2>
+          <div ref={summaryRef} tabIndex={-1} aria-live="assertive">
+            {formError && <div className="cc-ui-alert error" role="alert">{formError}</div>}
+            {catError && <div className="cc-ui-alert error">Couldn’t load categories. Refresh the page to try again.</div>}
           </div>
-        )}
-        <div className="mk-row mk-form-actions">
-          <Link to="/marketplace" className="cc-ui-btn ghost" aria-disabled={busy}>Cancel</Link>
-          <button type="submit" className="cc-ui-btn" disabled={busy}>{busy ? (progress >= 100 ? 'Finishing…' : `Publishing… ${progress}%`) : 'Publish listing'}</button>
-        </div>
+
+          <ListingFormFields values={values} errors={errors} categories={categories} disabled={busy} onChange={setValues} />
+
+          {busy && (
+            <div className="mk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Upload progress">
+              <span style={{ width: `${progress}%` }} />
+            </div>
+          )}
+
+          <div className="cc-sell-actions">
+            <Link to="/marketplace" className="cc-ui-btn ghost" aria-disabled={busy}>Cancel</Link>
+            <button type="submit" className="cc-ui-btn" disabled={busy}>
+              {busy ? (progress >= 100 ? 'Finishing…' : `Publishing… ${progress}%`) : 'Publish listing'}
+            </button>
+          </div>
+        </section>
       </form>
     </div>
   );

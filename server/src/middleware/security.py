@@ -31,6 +31,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # The sell form captures item photos with getUserMedia. Declare it
+        # explicitly so the capability is allowed for this origin only and every
+        # other powerful feature stays off.
+        response.headers["Permissions-Policy"] = (
+            "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+        )
         if settings.is_production:
             # The SPA is the XSS attack surface; a strict CSP is the primary
             # defence against token/image exfiltration from a stored JWT.

@@ -13,6 +13,8 @@ import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../utils/apiError';
 import { mediaUrl } from '../../utils/media';
 import '../../components/marketplace/marketplace.css';
+import '../../components/marketplace/uploader.css';
+import '../CreateListing/create.css';
 
 const toValues = (l) => ({
   title: l.title, description: l.description || '', price: String(l.price), negotiable: !!l.negotiable,
@@ -113,8 +115,8 @@ export default function EditListing() {
   };
 
   return (
-    <div className="cc-ui-page mk-page mk-narrow">
-      <header className="cc-ui-head">
+    <div className="cc-ui-page cc-sell">
+      <header className="cc-sell-head">
         <div>
           <span className="cc-ui-eyebrow">Edit</span>
           <h1>Edit listing</h1>
@@ -123,30 +125,9 @@ export default function EditListing() {
         <Link to={`/listings/${listing.id}`} className="cc-ui-btn ghost">View listing</Link>
       </header>
 
-      <form className="cc-ui-card mk-form" onSubmit={save} noValidate aria-busy={saving}>
-        <div aria-live="polite">
-          {formError && <div className="cc-ui-alert error" role="alert">{formError}</div>}
-          {saved && <div className="cc-ui-alert success" role="status">{saved}</div>}
-        </div>
-        <fieldset className="mk-fieldset" disabled={saving}>
-          <legend className="cc-ui-label">Status</legend>
-          <div className="mk-chips" role="radiogroup" aria-label="Listing status">
-            {['ACTIVE', 'RESERVED', 'SOLD'].map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={status === s} className="cc-ui-pill-btn" aria-pressed={status === s} onClick={() => setStatus(s)}>
-                {{ ACTIVE: 'Active', RESERVED: 'Reserved', SOLD: 'Sold' }[s]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <ListingFormFields values={values} errors={errors} categories={categories} disabled={saving} onChange={setValues} />
-        <div className="mk-row mk-form-actions">
-          <button type="button" className="cc-ui-btn danger" onClick={() => { setDeleteError(''); setConfirmDelete(true); }}>Delete listing</button>
-          <button type="submit" className="cc-ui-btn" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
-        </div>
-      </form>
-
-      <section className="cc-ui-card mk-form mk-section" aria-labelledby="ph-h">
-        <h2 id="ph-h">Photos <span className="cc-ui-hint">({media.length}/{MAX_IMAGES})</span></h2>
+      <div className="cc-sell-grid">
+      <section className="cc-sell-panel cc-sell-photos mk-form" aria-labelledby="ph-h">
+        <h2 className="cc-sell-panel-title" id="ph-h">Photos <span className="cc-ui-hint">({media.length}/{MAX_IMAGES})</span></h2>
         <div aria-live="polite">{imgError && <div className="cc-ui-alert error" role="alert">{imgError}</div>}</div>
         {media.length === 0 ? <p className="cc-ui-hint">No photos yet — listings with photos get far more replies.</p> : (
           <ul className="mk-previews">
@@ -170,6 +151,33 @@ export default function EditListing() {
           </>
         ) : <p className="cc-ui-hint">Photo limit reached. Remove a photo to add another.</p>}
       </section>
+
+      <div className="cc-sell-side">
+      <form className="cc-sell-panel cc-sell-details mk-form" onSubmit={save} noValidate aria-busy={saving}>
+        <h2 className="cc-sell-panel-title">Item details</h2>
+        <div aria-live="polite">
+          {formError && <div className="cc-ui-alert error" role="alert">{formError}</div>}
+          {saved && <div className="cc-ui-alert success" role="status">{saved}</div>}
+        </div>
+        <fieldset className="mk-fieldset" disabled={saving}>
+          <legend className="cc-ui-label">Status</legend>
+          <div className="mk-chips" role="radiogroup" aria-label="Listing status">
+            {['ACTIVE', 'RESERVED', 'SOLD'].map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={status === s} className="cc-ui-pill-btn" aria-pressed={status === s} onClick={() => setStatus(s)}>
+                {{ ACTIVE: 'Active', RESERVED: 'Reserved', SOLD: 'Sold' }[s]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <ListingFormFields values={values} errors={errors} categories={categories} disabled={saving} onChange={setValues} />
+        <div className="cc-sell-actions">
+          <button type="button" className="cc-ui-btn danger" onClick={() => { setDeleteError(''); setConfirmDelete(true); }}>Delete listing</button>
+          <button type="submit" className="cc-ui-btn" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+        </div>
+      </form>
+      </div>
+
+      </div>
 
       <ConfirmDialog open={confirmDelete} danger busy={deleting} error={deleteError} title="Delete this listing?"
         message="It will disappear from the marketplace and cannot be restored. Existing chats are kept."

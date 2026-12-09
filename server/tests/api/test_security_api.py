@@ -219,6 +219,12 @@ def test_security_headers_present_and_auth_responses_not_cacheable(client):
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["cache-control"] == "no-store"
     assert "x-request-id" in response.headers
+    # getUserMedia is used by the sell form; the capability must be declared
+    # for this origin only, with every other powerful feature denied.
+    policy = response.headers["permissions-policy"]
+    assert "camera=(self)" in policy
+    assert "microphone=()" in policy
+    assert "geolocation=()" in policy
     assert client.get("/api/v1/colleges").headers.get("cache-control") != "no-store"
 
 

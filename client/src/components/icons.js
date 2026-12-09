@@ -71,6 +71,12 @@ export const InfoIcon = (props) => (
   </svg>
 );
 
+export const FolderIcon = (props) => (
+  <svg {...base} viewBox="0 0 24 24" {...props}>
+    <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2a2 2 0 0 1 1.5.7l1 1.3h7.3A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+  </svg>
+);
+
 export const UploadCloudIcon = (props) => (
   <svg {...base} viewBox="0 0 24 24" {...props}>
     <path d="M7 18a4.5 4.5 0 0 1-1-8.9A5.5 5.5 0 0 1 16.8 7a4 4 0 0 1 .7 7.9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
