@@ -13,6 +13,7 @@ import { useBadges } from '../../context/BadgeContext';
 import { getErrorMessage, getStatus } from '../../utils/apiError';
 import { formatPrice } from '../../utils/formatters';
 import { mediaUrl } from '../../utils/media';
+import { identityVars } from '../../utils/identity';
 
 const MAX = 2000;
 const POLL_MS = 4000;
@@ -592,7 +593,9 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
 
   return (
     <div className="cc-thread">
-      <div className="cc-thread-head">
+      {/* The header borrows the partner's identity hue (--id) so the thread you
+          are in is colour-matched to the row you clicked in the inbox. */}
+      <div className="cc-thread-head" style={other ? identityVars(other.id) : undefined}>
         <button type="button" className="cc-thread-back" onClick={onBack} aria-label="Back to conversations">
           <ArrowLeftIcon width={18} height={18} aria-hidden="true" />
         </button>
@@ -600,7 +603,7 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
           <Link to={`/users/${other.id}`} className="cc-thread-person">
             <Avatar person={other} size={34} dot />
             <span className="cc-thread-names">
-              <strong>{other.full_name}</strong>
+              <strong className="cc-thread-name">{other.full_name}</strong>
               <small>
                 {other.is_verified ? 'Verified student' : 'Student'}
                 {conv?.is_muted && ' · Muted'}

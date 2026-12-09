@@ -5,20 +5,13 @@ import { BellOffIcon, SearchIcon, TrashIcon, XIcon } from '../icons';
 import { formatRelativeTime } from '../../utils/formatters';
 import { initials, mediaUrl } from '../../utils/media';
 import { lastMessageLine } from '../../utils/chat';
+import { allocateIdentities, identityVars } from '../../utils/identity';
 
-/* A stable colour per person, so the same student always gets the same ring. */
-const RINGS = [
-  'linear-gradient(135deg,#8b5cf6,#6366f1)',
-  'linear-gradient(135deg,#06b6d4,#3b82f6)',
-  'linear-gradient(135deg,#f59e0b,#ef4444)',
-  'linear-gradient(135deg,#10b981,#14b8a6)',
-  'linear-gradient(135deg,#ec4899,#f43f5e)',
-  'linear-gradient(135deg,#6366f1,#0ea5e9)',
-];
-const ringFor = (id = '') => {
-  let n = 0;
-  for (let i = 0; i < id.length; i += 1) n = (n + id.charCodeAt(i)) % 997;
-  return RINGS[n % RINGS.length];
+/* Same person, same colour, everywhere: the avatar falls back to the shared
+   identity hue so the header preview and the inbox always agree. */
+const ringFor = (id) => {
+  const { '--id': accent } = identityVars(id);
+  return `linear-gradient(135deg, ${accent}, ${accent.replace('46%', '58%')})`;
 };
 
 export function Avatar({ person, size = 46, dot = false, ring = false }) {
@@ -67,6 +60,9 @@ export default function ConversationList({
       );
     });
   }, [conversations, query, tab]);
+
+  // Unique hue per student within this list (see utils/identity).
+  const slots = allocateIdentities(shown.map((c) => c.other_user?.id));
 
   const header = (
     <div className="cc-chat-listhead">
@@ -156,7 +152,11 @@ export default function ConversationList({
               const line = lastMessageLine(c, myId);
               const mine = c.last_message?.sender_id === myId;
               return (
-                <li key={c.id} className={`cc-conv${c.id === activeId ? ' is-active' : ''}${c.unread_count ? ' is-unread' : ''}`}>
+                <li
+                  key={c.id}
+                  className={`cc-conv${c.id === activeId ? ' is-active' : ''}${c.unread_count ? ' is-unread' : ''}`}
+                  style={identityVars(c.other_user?.id, slots.get(c.other_user?.id))}
+                >
                   <Link
                     to={`/messages/${c.id}`}
                     className="cc-conv-hit"
