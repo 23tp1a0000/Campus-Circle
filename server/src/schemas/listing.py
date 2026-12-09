@@ -223,3 +223,27 @@ class PublicProfileOut(BaseModel):
     ratings_count: int = 0
     rating_average: Optional[float] = None
     listings: list[ListingCardOut] = []
+
+
+class MyListingInsightOut(BaseModel):
+    """Owner-only counters for one listing, shown in "My listings"."""
+
+    listing_id: uuid.UUID
+    views: int = 0
+    saves: int = 0
+    conversations: int = 0
+    days_listed: int = 0
+
+
+class MyListingsOverviewOut(BaseModel):
+    """Header numbers for the seller workspace."""
+
+    total: int = 0
+    active: int = 0
+    reserved: int = 0
+    sold: int = 0
+    active_value: float = 0
+    total_value: float = 0
+    total_views: int = 0
+    total_saves: int = 0
+    insights: list[MyListingInsightOut] = []

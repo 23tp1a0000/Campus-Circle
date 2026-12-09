@@ -4,6 +4,8 @@ export const browseListings = (params = {}) =>
   api.get('/listings', { params: clean(params) }).then((r) => r.data);
 export const myListings = (params = {}) =>
   api.get('/listings/mine', { params: clean(params) }).then((r) => r.data);
+export const myListingsOverview = () =>
+  api.get('/listings/mine/overview').then((r) => r.data);
 export const getListing = (id) => api.get(`/listings/${id}`).then((r) => r.data);
 export const getRelatedListings = (id) => api.get(`/listings/${id}/related`).then((r) => r.data);
 

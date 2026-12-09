@@ -228,6 +228,13 @@ export const BellIcon = (props) => (
   </svg>
 );
 
+export const VolumeIcon = (props) => (
+  <svg {...base} viewBox="0 0 24 24" {...props}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
 export const HeartIcon = ({ filled, ...props }) => (
   <svg {...base} viewBox="0 0 24 24" {...props}>
     <path

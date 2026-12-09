@@ -11,6 +11,8 @@ import { titleFor } from './navConfig';
 import '../styles/theme-light.css';
 import './appShell.css';
 
+const FIT_PAGES = new Set(['/my-listings', '/notifications']);
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const COLLAPSE_KEY = 'cc_sidebar_collapsed';
 
@@ -71,6 +73,8 @@ export default function MainLayout() {
     return () => document.removeEventListener('keydown', onKey);
   }, [navOpen, closeNav]);
 
+  const isMessages = location.pathname === '/messages' || location.pathname.startsWith('/messages/');
+
   if (!isAuthenticated) {
     return (
       <ToastProvider>
@@ -82,6 +86,10 @@ export default function MainLayout() {
     );
   }
 
+  // These screens own the viewport: the page element becomes the scroll
+  // container so headers and filter bars stay put and the feed scrolls inside.
+  const isFitPage = FIT_PAGES.has(location.pathname);
+
   return (
     <DashboardProvider>
       <BadgeProvider>
@@ -92,7 +100,7 @@ export default function MainLayout() {
             {navOpen && <button type="button" className="cc-sh-scrim" tabIndex={-1} aria-label="Close navigation menu" onClick={() => closeNav(true)} />}
             <div className="cc-sh-main">
               <Header ref={toggleRef} navOpen={navOpen} onToggleSidebar={() => setNavOpen((open) => !open)} />
-              <main id="cc-main" tabIndex={-1} className={`cc-sh-content${location.pathname === '/messages' || location.pathname.startsWith('/messages/') ? ' is-messages-page' : ''}`} key={location.pathname.split('/')[1]}>
+              <main id="cc-main" tabIndex={-1} className={`cc-sh-content${isMessages ? ' is-messages-page' : ''}${isFitPage ? ' is-fit-page' : ''}`} key={location.pathname.split('/')[1]}>
                 <Outlet />
               </main>
             </div>
