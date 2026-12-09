@@ -7,13 +7,15 @@ import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { LoginPrompt } from '../../components/marketplace/Feedback';
 import { useToast } from '../../components/common/Toast';
 import useDocumentTitle from '../../components/common/useDocumentTitle';
+import { Avatar } from '../../components/chat/ConversationList';
 import {
   blockUser, deleteConversation, listConversations, muteConversation, unblockUser, unmuteConversation,
 } from '../../services/chatService';
 import { useAuth } from '../../context/AuthContext';
 import { useBadges } from '../../context/BadgeContext';
 import { getErrorMessage } from '../../utils/apiError';
-import { sortConversations } from '../../utils/chat';
+import { lastMessageLine, sortConversations } from '../../utils/chat';
+import { formatRelativeTime } from '../../utils/formatters';
 import '../../components/chat/chat.css';
 
 const LIST_POLL_MS = 8000;
@@ -49,6 +51,8 @@ export default function Chat() {
     const t = setInterval(() => { if (document.visibilityState === 'visible') load(true); }, LIST_POLL_MS);
     return () => clearInterval(t);
   }, [isAuthenticated, load]);
+
+  const unreadTotal = convs.reduce((sum, c) => sum + (c.unread_count || 0), 0);
 
   const onRead = useCallback((id) => setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c))), []);
   const onActivity = useCallback(() => load(true), [load]);
@@ -130,11 +134,39 @@ export default function Chat() {
               onToggleInfo={() => setShowInfo((v) => !v)} infoOpen={showInfo}
             />
           ) : (
-            <div className="cc-chat-placeholder">
-              <span className="cc-chat-placeholder-art" aria-hidden="true" />
-              <h3>Your messages</h3>
-              <p>Pick a conversation on the left to read and reply.</p>
-              <Link className="cc-ui-btn" to="/marketplace">Browse marketplace</Link>
+            <div className="cc-chat-empty">
+              <div className="cc-chat-placeholder">
+                <span className="cc-chat-placeholder-art" aria-hidden="true" />
+                <h3>Your messages</h3>
+                <p>Pick a conversation on the left to read and reply.</p>
+                <Link className="cc-ui-btn" to="/marketplace">Browse marketplace</Link>
+              </div>
+
+              {/* The thread pane is the widest thing on this screen; instead of
+                  leaving it blank, surface the inbox's own recent activity. */}
+              {convs.length > 0 && (
+                <section className="cc-chat-recent" aria-label="Recent conversations">
+                  <div className="cc-chat-recent-head">
+                    <h4>Pick up where you left off</h4>
+                    <span>{unreadTotal > 0 ? `${unreadTotal} unread` : 'All caught up'}</span>
+                  </div>
+                  <ul>
+                    {convs.slice(0, 4).map((c) => (
+                      <li key={c.id}>
+                        <Link to={`/messages/${c.id}`} className="cc-chat-recent-row">
+                          <Avatar person={c.other_user} size={34} />
+                          <span className="cc-chat-recent-body">
+                            <strong>{c.other_user?.full_name || 'Student'}</strong>
+                            <small>{lastMessageLine(c, currentUser?.id).text || 'No messages yet'}</small>
+                          </span>
+                          <small className="cc-chat-recent-time">{formatRelativeTime(c.last_message?.created_at || c.updated_at)}</small>
+                          {c.unread_count > 0 && <em className="cc-chat-recent-dot" aria-label={`${c.unread_count} unread`}>{c.unread_count}</em>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
           )}
         </section>

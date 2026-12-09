@@ -562,7 +562,7 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
         </button>
         {other ? (
           <Link to={`/users/${other.id}`} className="cc-thread-person">
-            <Avatar person={other} size={40} dot />
+            <Avatar person={other} size={34} dot />
             <span className="cc-thread-names">
               <strong>{other.full_name}</strong>
               <small>

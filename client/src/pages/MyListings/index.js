@@ -6,8 +6,8 @@ import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { EmptyState, ErrorState, LoginPrompt, isUnauthorized } from '../../components/marketplace/Feedback';
 import ActionMenu from '../../components/common/ActionMenu';
 import {
-  CheckCircleIcon, CheckIcon, DollarIcon, EditIcon, EyeIcon, HeartIcon,
-  MessageIcon, PlusIcon, RepeatIcon, SearchIcon, TagIcon, TrashIcon, UndoIcon, XIcon,
+  CheckCircleIcon, CheckIcon, DollarIcon, EditIcon, EyeIcon, GridIcon, HeartIcon,
+  ListIcon, MessageIcon, PlusIcon, RepeatIcon, SearchIcon, TagIcon, TrashIcon, UndoIcon, XIcon,
 } from '../../components/icons';
 import { deleteListing, myListings, myListingsOverview, updateListing } from '../../services/listingService';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +18,8 @@ import '../../components/marketplace/marketplace.css';
 import './myListings.css';
 
 const TABS = [['ALL', 'All'], ['ACTIVE', 'Active'], ['RESERVED', 'Reserved'], ['SOLD', 'Sold']];
+const VIEWS = [['list', 'List'], ['grid', 'Grid']];
+const VIEW_STORAGE_KEY = 'cc_my_listings_view';
 const SORTS = [['recent', 'Newest'], ['views', 'Most viewed'], ['saves', 'Most saved'], ['price', 'Highest price']];
 const STATUS_LABEL = { ACTIVE: 'Active', RESERVED: 'Reserved', SOLD: 'Sold' };
 
@@ -38,6 +40,18 @@ export default function MyListings() {
   const tab = TABS.some(([k]) => k === params.get('status')) ? params.get('status') : 'ALL';
   const sort = SORTS.some(([k]) => k === params.get('sort')) ? params.get('sort') : 'recent';
   const query = params.get('q') || '';
+  // Layout preference: URL first (shareable, keeps back/forward honest), then
+  // whatever this browser used last, then list.
+  // The URL wins once the user picks a layout; localStorage only supplies the
+  // initial choice for someone arriving without a `view` param.
+  const urlView = params.get('view');
+  const initialView = useRef(null);
+  if (initialView.current === null) {
+    let stored = null;
+    try { stored = localStorage.getItem(VIEW_STORAGE_KEY); } catch { stored = null; }
+    initialView.current = VIEWS.some(([k]) => k === stored) ? stored : 'list';
+  }
+  const view = VIEWS.some(([k]) => k === urlView) ? urlView : initialView.current;
 
   const [data, setData] = useState(null); // { items, insights }
   const [error, setError] = useState(null);
@@ -168,6 +182,14 @@ export default function MyListings() {
     { key: 'delete', label: 'Delete', danger: true, icon: <TrashIcon width={16} height={16} aria-hidden="true" />, onSelect: () => { setDeleteError(''); setToDelete(item); } },
   ];
 
+  const setView = (next) => {
+    try { localStorage.setItem(VIEW_STORAGE_KEY, next); } catch { /* private mode */ }
+    initialView.current = next;
+    // Always write the param, including "list": leaving it out would let the
+    // remembered preference win and make the toggle look broken.
+    patch({ view: next });
+  };
+
   const patch = (next) => {
     const merged = { ...Object.fromEntries(params), ...next };
     Object.keys(merged).forEach((k) => { if (!merged[k]) delete merged[k]; });
@@ -246,6 +268,22 @@ export default function MyListings() {
             </select>
           </label>
 
+          <div className="ml-viewswitch" role="group" aria-label="Layout">
+            {VIEWS.map(([key, label]) => {
+              const Icon = key === 'grid' ? GridIcon : ListIcon;
+              return (
+                <button
+                  key={key} type="button" className="ml-viewbtn"
+                  aria-pressed={view === key} title={`${label} layout`}
+                  onClick={() => setView(key)}
+                >
+                  <Icon width={14} height={14} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <button type="button" className="ml-selectall" aria-pressed={allShownSelected}
             onClick={() => setSel(allShownSelected ? new Set() : new Set(shown.map((i) => i.id)))}>
             <span className={`ml-check${allShownSelected ? ' is-on' : ''}`} aria-hidden="true">{allShownSelected && <CheckIcon width={11} height={11} />}</span>
@@ -270,6 +308,53 @@ export default function MyListings() {
         >
           {items.length === 0 ? 'Turn your old books, gadgets and gear into cash.' : 'Try another tab or clear the search.'}
         </EmptyState>
+      ) : view === 'grid' ? (
+        <ul className="ml-cards">
+          {shown.map((item) => {
+            const stats = insight ? insight(item.id) : { views: 0, saves: 0, conversations: 0, days_listed: 0 };
+            const isSel = sel.has(item.id);
+            const busy = busyIds.has(item.id);
+            return (
+              <li key={item.id} className={`ml-card s-${item.status.toLowerCase()}${isSel ? ' is-selected' : ''}${busy ? ' is-busy' : ''}`}>
+                <div className="ml-card-media">
+                  <Link to={`/listings/${item.id}`} className="ml-card-img" tabIndex={-1} aria-hidden="true">
+                    {item.primary_image_url && !broken.has(item.id)
+                      ? <img src={mediaUrl(item.primary_image_url)} alt="" loading="lazy" onError={() => markBroken(item.id)} />
+                      : <TagIcon width={22} height={22} />}
+                  </Link>
+                  <span className={`ml-badge s-${item.status.toLowerCase()} ml-card-badge`}>{STATUS_LABEL[item.status] || item.status}</span>
+                  <button type="button" className={`ml-check ml-card-check${isSel ? ' is-on' : ''}`}
+                    aria-pressed={isSel} aria-label={`${isSel ? 'Deselect' : 'Select'} ${item.title}`} onClick={() => toggle(item.id)}>
+                    {isSel && <CheckIcon width={11} height={11} />}
+                  </button>
+                </div>
+
+                <div className="ml-card-body">
+                  <Link to={`/listings/${item.id}`} className="ml-card-title">{item.title}</Link>
+                  <span className="ml-card-price">{formatPrice(item.price)}</span>
+                  <div className="ml-card-stats" aria-label="Listing activity">
+                    <span title={`${stats.views} views`}><EyeIcon width={12} height={12} aria-hidden="true" />{compact(stats.views)}</span>
+                    <span title={`${stats.saves} saves`}><HeartIcon width={12} height={12} aria-hidden="true" />{compact(stats.saves)}</span>
+                    <span title={`${stats.conversations} chats`}><MessageIcon width={12} height={12} aria-hidden="true" />{compact(stats.conversations)}</span>
+                  </div>
+                  <div className="ml-card-actions">
+                    {item.status === 'SOLD' && (
+                      <button type="button" className="ml-relist" disabled={busy} onClick={() => setStatus(item, 'ACTIVE')}>
+                        <RepeatIcon width={12} height={12} aria-hidden="true" /><span>Relist</span>
+                      </button>
+                    )}
+                    {item.status === 'ACTIVE' && (
+                      <button type="button" className="ml-quick" disabled={busy} onClick={() => setStatus(item, 'SOLD')}>
+                        <CheckCircleIcon width={12} height={12} aria-hidden="true" /><span>Mark sold</span>
+                      </button>
+                    )}
+                    <ActionMenu label={`Actions for ${item.title}`} items={menuFor(item)} />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <ul className="ml-list">
           {shown.map((item) => {

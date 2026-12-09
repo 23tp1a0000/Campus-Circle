@@ -12,7 +12,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  max-width: 980px;
+  max-width: 1440px;
   padding-bottom: 32px;
 }
 /* The rows are the only scrolling region, so head/stats/toolbar stay put. */
@@ -40,12 +40,12 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .ml-stat {
-  display: flex; align-items: center; gap: 9px;
-  padding: 10px 12px; border-radius: 13px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 12px;
   border: 1px solid var(--cc-border); background: var(--cc-surface-solid);
 }
 .ml-stat-ico {
-  width: 30px; height: 30px; flex: none; border-radius: 9px;
+  width: 26px; height: 26px; flex: none; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--cc-inset); color: var(--cc-text-muted);
 }
@@ -113,6 +113,26 @@
 }
 .ml-sort select:hover { border-color: var(--cc-border-strong); }
 
+/* segmented list/grid switch */
+.ml-viewswitch {
+  display: inline-flex; align-items: center; gap: 1px; flex: none;
+  padding: 2px; border-radius: 999px;
+  border: 1px solid var(--cc-border); background: var(--cc-inset);
+}
+.ml-viewbtn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  border: 0; background: transparent; color: var(--cc-text-muted);
+  font: inherit; font-size: .74rem; font-weight: 700;
+  transition: background-color .16s, color .16s, box-shadow .16s;
+}
+.ml-viewbtn:hover { color: var(--cc-text); }
+.ml-viewbtn[aria-pressed="true"] {
+  background: var(--cc-surface-solid); color: var(--cc-brand-ink);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .1);
+}
+.ml-viewbtn:focus-visible { outline: 2px solid var(--cc-ring); outline-offset: 1px; }
+
 .ml-selectall {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 11px; border-radius: 999px; cursor: pointer;
@@ -135,8 +155,8 @@
 
 .ml-row {
   position: relative; min-width: 0;
-  display: flex; align-items: center; gap: 11px;
-  padding: 9px 11px; border-radius: 13px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 12px;
   border: 1px solid var(--cc-border); background: var(--cc-surface-solid);
   transition: border-color .16s, box-shadow .16s, background-color .16s;
   animation: ml-row-in .22s var(--cc-ease-out) both;
@@ -160,7 +180,7 @@
 .ml-row-check { margin-right: -2px; }
 
 .ml-thumb {
-  width: 46px; height: 46px; flex: none; border-radius: 11px; overflow: hidden;
+  width: 38px; height: 38px; flex: none; border-radius: 9px; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--cc-media-bg); color: var(--cc-text-faint);
   border: 1px solid var(--cc-border); text-decoration: none;
@@ -207,6 +227,67 @@
 .ml-relist:hover:not(:disabled), .ml-quick:hover:not(:disabled) { color: var(--cc-brand-ink); border-color: var(--cc-brand); background: var(--cc-brand-tint); }
 .ml-relist:disabled, .ml-quick:disabled { opacity: .5; cursor: wait; }
 
+/* ---------- grid layout ---------- */
+.ml-cards {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.ml-card {
+  position: relative; display: flex; flex-direction: column;
+  overflow: hidden; border-radius: 16px;
+  border: 1px solid var(--cc-border); background: var(--cc-surface-solid);
+  transition: border-color .16s, box-shadow .16s, transform .16s var(--cc-ease-out);
+  animation: ml-row-in .22s var(--cc-ease-out) both;
+}
+.ml-card:hover { border-color: var(--cc-border-strong); box-shadow: 0 8px 22px -16px rgba(16, 24, 40, .5); transform: translateY(-2px); }
+.ml-card.is-selected {
+  border-color: color-mix(in srgb, var(--cc-brand) 48%, transparent);
+  background: color-mix(in srgb, var(--cc-brand-tint) 40%, var(--cc-surface-solid));
+}
+.ml-card.is-busy { opacity: .6; pointer-events: none; }
+.ml-card.s-sold .ml-card-img img { filter: grayscale(.55); opacity: .82; }
+.ml-card.s-sold .ml-card-title { color: var(--cc-text-muted); }
+
+.ml-card-media {
+  position: relative; width: 100%; aspect-ratio: 5 / 4; overflow: hidden;
+  background: var(--cc-media-bg);
+}
+.ml-card-img {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; color: var(--cc-text-faint); text-decoration: none;
+}
+.ml-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s var(--cc-ease-out); }
+.ml-card:hover .ml-card-img img { transform: scale(1.04); }
+.ml-card-badge { position: absolute; left: 8px; top: 8px; z-index: 2; box-shadow: 0 1px 4px rgba(16, 24, 40, .12); }
+.ml-card-check {
+  position: absolute; right: 8px; top: 8px; z-index: 2;
+  background: rgba(255, 255, 255, .95); border-color: rgba(16, 24, 40, .16);
+}
+.ml-card-check.is-on { background: var(--cc-brand); border-color: var(--cc-brand); }
+
+.ml-card-body { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px 10px; flex: 1; }
+.ml-card-title {
+  font-size: .845rem; font-weight: 700; line-height: 1.28; color: var(--cc-text);
+  text-decoration: none;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 2.56em;
+}
+.ml-card-title:hover { color: var(--cc-brand-ink); }
+.ml-card-price { font-size: .98rem; font-weight: 800; letter-spacing: -.02em; color: var(--cc-text); font-variant-numeric: tabular-nums; }
+.ml-card-stats { display: flex; align-items: center; gap: 9px; font-size: .7rem; font-weight: 700; color: var(--cc-text-faint); }
+.ml-card-stats span { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.ml-card-actions {
+  display: flex; align-items: center; gap: 4px;
+  margin-top: auto; padding-top: 8px; height: 34px; border-top: 1px solid var(--cc-border);
+}
+.ml-card-actions .ml-relist,
+.ml-card-actions .ml-quick { flex: 1; justify-content: center; padding: 5px 8px; font-size: .69rem; }
+/* the overflow menu is the last child; keep it pinned right when a quick
+   action is showing, and centered-but-right when it is not */
+.ml-card-actions > .cc-actmenu { margin-left: auto; }
+
 /* ---------- bulk bar ---------- */
 .ml-bulk {
   position: sticky; bottom: 10px; z-index: 4;
@@ -238,7 +319,7 @@
 /* ---------- skeleton ---------- */
 .ml-skel-list { display: grid; gap: 5px; }
 .ml-skel {
-  height: 66px; border-radius: 13px;
+  height: 56px; border-radius: 13px;
   background: var(--cc-skeleton, var(--cc-inset));
   animation: ml-pulse 1.4s ease-in-out infinite;
 }
@@ -251,7 +332,17 @@
   .ml-metrics { display: none; }
 }
 
+@media (max-width: 720px) {
+  .ml-viewbtn span { display: none; }
+  .ml-viewbtn { padding: 5px 8px; }
+}
+
 @media (max-width: 620px) {
+  .ml-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .ml-card-body { padding: 8px 9px 9px; }
+  .ml-card-title { font-size: .8rem; }
+  .ml-card-price { font-size: .9rem; }
+  .ml-card-stats { gap: 7px; font-size: .66rem; }
   .ml-tabs { flex-wrap: wrap; overflow: visible; row-gap: 4px; }
   .ml-tab { padding: 5px 10px; }
   .ml-sort { flex: 1 1 auto; }
