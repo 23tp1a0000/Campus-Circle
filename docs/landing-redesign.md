@@ -685,3 +685,107 @@ Driven in a real browser with a fake camera device:
 | `ruff` / `black` / `mypy` | clean |
 | `pytest` | **243 passed** |
 | full E2E · API E2E | **23 / 23** · **42 / 42** |
+
+---
+
+## 12. Listing detail: the product page
+
+The marketplace card used to lead somewhere functional but plain: a gallery, a
+title, a price, three buttons. The brief was to bring it up to the standard of
+the referenced "Furnispace" product-detail shot — a page that *builds trust in
+the item* before it asks for an action. This section records how the reference
+anatomy was translated into a real campus-resale page, and what is genuinely
+different from it.
+
+### 12.1 What the reference does, and what it becomes here
+
+The reference is luxury furniture, so a literal copy is meaningless for a
+second-hand calculator. Each device was mapped to the job it does:
+
+| Reference device | Purpose | Here |
+|---|---|---|
+| Large media stage + thumbnail rail | inspect the goods | 16:11 stage, thumb rail, pointer-tracked zoom, full-screen lightbox |
+| Colour / material swatches | compare variants | **removed** — one used item has no variants; inventing swatches would be theatre |
+| Dimensions & weight spec grid | answer "will it fit" | trust tiles that answer "can I trust this deal" |
+| Macro craftsmanship section | sell quality | item description + a "Before you buy" checklist |
+| Rating & review module | social proof | seller rating **only when reviews exist**, plus sales and median reply time |
+| Shipping accordion | remove friction | campus-safe-trade notes |
+| Sticky add-to-cart | keep the action reachable | sticky buy box: price, trust, Message seller, Save |
+
+### 12.2 Honest data, not flattering zeros
+
+The backend now returns a `trust` block with the detail payload. Nulls are
+meaningful: `seller_rating: null` means *no reviews*, and the page **omits the
+tile** rather than rendering a reassuring "0.0★". `price_vs_average` is also
+suppressed below a 5% delta, because "2% above average" is measurement noise
+dressed as a warning.
+
+Computed in `listing_service._listing_trust()`:
+
+- `seller_rating` / `seller_reviews` — average and count of reviews by
+  `reviewed_user_id`
+- `seller_sales` — the seller's `SOLD` listing count
+- `seller_response_minutes` — median of (seller's first message − buyer's first
+  message) across the seller's conversations, positive gaps only
+- `price_vs_average` — rounded % delta vs the mean `ACTIVE` price in the same
+  category, excluding this listing
+- `is_verified_community` — the seller has a college
+
+### 12.3 Motion
+
+Deliberate and short, all disabled under `prefers-reduced-motion`:
+
+- staggered rise on the gallery, buy box, detail row, related shelf (0 / 70 / 120 / 160ms)
+- a keyed crossfade on every photo change, so a new image animates instead of snapping
+- pointer-tracked zoom (`transform-origin` follows the cursor, 1.9×)
+- lightbox pop-in; thumbnails lift on hover
+
+### 12.4 Bugs found and fixed while building
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Lightbox sheet rendered inside the page and clipped | the page's entrance animation sets a `transform`, which traps `position: fixed` | portal the lightbox to `document.body` |
+| Trust labels truncated to "Verified c…" | three tiles per row in a 340px column | two columns, labels allowed to wrap |
+| Heavy letterbox bands around product photos | `object-fit: contain` in a 4:3 stage | fill the 16:11 stage; `contain` only in the lightbox |
+| Broken seller avatar left an empty block | no usable fallback | `onError` → initials |
+
+### 12.5 Cleanup
+
+`ImageGallery.js` and 37 dead `.mk-*` detail rule blocks were removed once the
+new components replaced them — the landing page keeps its own scoped
+`.pub .mk-seller`, which is untouched.
+
+### 12.6 Two E2E harnesses had drifted
+
+Both browser suites were failing for reasons unrelated to this page. They had
+been written against an older app and were never re-baselined:
+
+- stale selectors: `.cc-db-cats` → `.cc-db-cats-panel`, `.mk-fav` → `.pdp-save`,
+  `#mk-file-input` → `#cc-file-input`
+- stale seed data: phones `…001/…002` → `…0111/…0112`; "Bob Buyer" → "Bob Brown"
+- a logout step that never accepted the confirm dialog
+- a notification assertion that assumed Bob owned the listing under test
+- a missing `/tmp/pt3/b.png` fixture
+
+Both now pass clean, so they are useful again.
+
+### 12.7 Verified end to end
+
+- gallery: arrows, thumbnails, `ArrowRight`, hover zoom, lightbox open + `Esc`
+- **Save** toggles and round-trips (`Save → Saved → Save`)
+- **Message seller** creates the conversation and lands in `/messages/:id` with a working composer
+- owner controls: Edit link, Reserve → `Reserved` chip + banner, Mark active → back to `Active`; banner survives reload
+- no-photo state renders a dashed placeholder, not a void
+- related shelf with retry; 1440 and 390 both clean, zero console errors
+
+### 12.8 Gates
+
+| Gate | Result |
+|---|---|
+| `eslint src/` | clean |
+| `vitest run` | 35 / 35 |
+| `npm run build` | ✓ |
+| CSP + `Permissions-Policy` | verified |
+| `ruff` / `black` / `mypy` | clean |
+| `pytest` | **243 passed** |
+| full E2E · messaging E2E · API E2E | **30 / 30** · **0 failures** · **23 / 23** |

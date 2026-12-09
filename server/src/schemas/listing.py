@@ -111,6 +111,18 @@ class ListingSellerDetailOut(ListingSellerBrief):
     active_listings: int = 0
 
 
+class ListingTrustOut(BaseModel):
+    """Facts a buyer actually cares about, computed from the database rather than
+    invented marketing copy."""
+
+    seller_rating: Optional[float] = None  # mean rating, None when never reviewed
+    seller_reviews: int = 0
+    seller_sales: int = 0  # items this seller has marked SOLD
+    seller_response_minutes: Optional[int] = None  # median first reply time
+    price_vs_average: Optional[int] = None  # % vs other ACTIVE items in category
+    is_verified_community: bool = False
+
+
 class ListingDetailOut(BaseModel):
     id: uuid.UUID
     title: str
@@ -129,6 +141,7 @@ class ListingDetailOut(BaseModel):
     is_owner: bool
     is_favorited: bool
     conversation_id: Optional[uuid.UUID] = None
+    trust: ListingTrustOut = ListingTrustOut()
     created_at: datetime
     updated_at: datetime
 
