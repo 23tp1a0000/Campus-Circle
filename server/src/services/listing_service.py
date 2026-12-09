@@ -27,6 +27,7 @@ from src.models.conversation_participant import ConversationParticipant
 from src.models.favorite import Favorite
 from src.models.listing import Listing, ListingCondition, ListingStatus
 from src.models.listing_media import ListingMedia
+from src.models.message import Message
 from src.models.review import Review
 from src.models.user import User
 from src.models.user_activity import UserActivity
@@ -37,6 +38,7 @@ from src.schemas.listing import (
     ListingMediaOut,
     ListingPageOut,
     ListingSellerDetailOut,
+    ListingTrustOut,
     ListingUpdateRequest,
     PublicProfileOut,
 )
@@ -289,6 +291,86 @@ def my_listings(
     return _cards(db, owner, list(rows))
 
 
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return float(ordered[mid])
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def _listing_trust(db: Session, listing: Listing) -> ListingTrustOut:
+    """Buyer-facing trust signals, all computed from real rows.
+
+    Deliberately no invented ratings or "response rate" percentages: when there
+    is no history the field stays None and the UI omits the tile rather than
+    showing a flattering zero.
+    """
+    seller_id = listing.seller_id
+
+    rating_avg, rating_count = db.execute(
+        select(func.avg(Review.rating), func.count(Review.id)).where(
+            Review.reviewed_user_id == seller_id
+        )
+    ).one()
+    sales = db.execute(
+        select(func.count(Listing.id)).where(
+            Listing.seller_id == seller_id, Listing.status == ListingStatus.SOLD
+        )
+    ).scalar_one()
+
+    # Median time from a buyer's opening message to the seller's first reply,
+    # per conversation. Cheap enough at campus scale and honest by construction.
+    buyer_turns = db.execute(
+        select(Message.conversation_id, Message.sender_id, Message.created_at)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.sender_id != seller_id)
+        .order_by(Message.conversation_id, Message.created_at)
+    ).all()
+    replied = db.execute(
+        select(Message.conversation_id, Message.created_at).where(Message.sender_id == seller_id)
+    ).all()
+    first_reply: dict[uuid.UUID, datetime] = {}
+    for conv_id, created in replied:
+        if conv_id not in first_reply or created < first_reply[conv_id]:
+            first_reply[conv_id] = created
+    first_ping: dict[uuid.UUID, datetime] = {}
+    for conv_id, _sender, created in buyer_turns:
+        if conv_id not in first_ping or created < first_ping[conv_id]:
+            first_ping[conv_id] = created
+    gaps = [
+        (first_reply[cid] - first_ping[cid]).total_seconds() / 60
+        for cid in first_reply
+        if cid in first_ping and first_reply[cid] > first_ping[cid]
+    ]
+    median_reply = _median(gaps)
+
+    # How this price sits against other live items in the same category.
+    peers = db.execute(
+        select(func.avg(Listing.price)).where(
+            Listing.category_id == listing.category_id,
+            Listing.status == ListingStatus.ACTIVE,
+            Listing.id != listing.id,
+        )
+    ).scalar_one()
+    price_vs_average = None
+    if peers is not None and float(peers) > 0:
+        price_vs_average = round(((float(listing.price) - float(peers)) / float(peers)) * 100)
+
+    return ListingTrustOut(
+        seller_rating=round(float(rating_avg), 1) if rating_avg is not None else None,
+        seller_reviews=int(rating_count or 0),
+        seller_sales=int(sales),
+        seller_response_minutes=int(median_reply) if median_reply is not None else None,
+        price_vs_average=price_vs_average,
+        is_verified_community=bool(
+            listing.seller.college and listing.seller.college_id is not None
+        ),
+    )
+
+
 def listing_detail(
     db: Session, viewer: User, listing: Listing, *, count_view: bool
 ) -> ListingDetailOut:
@@ -368,6 +450,7 @@ def listing_detail(
         is_owner=is_owner,
         is_favorited=is_favorited,
         conversation_id=conversation_id,
+        trust=_listing_trust(db, listing),
         created_at=listing.created_at,
         updated_at=listing.updated_at,
     )

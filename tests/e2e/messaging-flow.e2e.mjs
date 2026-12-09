@@ -14,16 +14,16 @@ async function session(phone){
 }
 const path=p=>new URL(p.url()).pathname;
 // Alice creates listing through API
-const tok=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000001',password:PW})})).json()).access_token;
+const tok=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000111',password:PW})})).json()).access_token;
 const cats=await (await fetch(API+'/categories',{headers:{authorization:'Bearer '+tok}})).json();
 const fd=new FormData(); fd.append('title','Live Test Calculator'); fd.append('description','Works great'); fd.append('price','650'); fd.append('category_id',cats[0].id); fd.append('condition','GOOD');
 fd.append('images',new Blob([fs.readFileSync(new URL('./fixtures/a.png', import.meta.url))],{type:'image/png'}),'a.png');
 const cr=await fetch(API+'/listings',{method:'POST',headers:{authorization:'Bearer '+tok},body:fd}); const listing=await cr.json(); ok('alice listing created via API',cr.status===201,cr.status+' '+JSON.stringify(listing).slice(0,120));
 
-const bob=await session('+919000000002'); ok('bob logs in -> dashboard', path(bob)==='/dashboard', path(bob));
+const bob=await session('+919000000112'); ok('bob logs in -> dashboard', path(bob)==='/dashboard', path(bob));
 await bob.screenshot({path:'shot-dashboard.png'});
 ok('shell is light (canvas white)', await bob.evaluate(()=>getComputedStyle(document.querySelector('.cc-sh')||document.body).backgroundColor).then(c=>/255, 255, 255/.test(c)||c.includes('rgb(255')),'');
-ok('quick categories rendered', !!(await bob.$('.cc-db-cats')));
+ok('quick categories rendered', !!(await bob.$('.cc-db-cats-panel')));
 await bob.goto(B+'/marketplace',{waitUntil:'domcontentloaded'}); await sleep(1800);
 ok('marketplace shows listing', (await bob.content()).includes('Live Test Calculator'));
 ok('category rail present', !!(await bob.$('.mk-rail, [class*=rail]')));
@@ -36,9 +36,9 @@ await bob.type('textarea','Hi, is this available?'); await bob.keyboard.press('E
 ok('bob sent message visible', (await bob.content()).includes('is this available'));
 await bob.type('textarea','Second message to unsend'); await bob.keyboard.press('Enter'); await sleep(1200);
 
-const alice=await session('+919000000001');
+const alice=await session('+919000000111');
 await alice.goto(B+'/messages',{waitUntil:'domcontentloaded'}); await sleep(2000);
-ok('alice sees conversation unread', (await alice.content()).includes('Bob Buyer'));
+ok('alice sees conversation unread', (await alice.content()).includes('Bob Brown'));
 await alice.screenshot({path:'shot-inbox.png'});
 await alice.goto(B+'/messages/'+convId,{waitUntil:'domcontentloaded'}); await sleep(2200);
 ok('alice sees bob messages', (await alice.content()).includes('Second message to unsend'));
@@ -65,14 +65,14 @@ async function menuPick(p,label){
 await menuPick(alice,'^mute'); await sleep(900);
 ok('muted indicator in header', (await alice.content()).includes('Muted'));
 await menuPick(alice,'^block'); await alice.evaluate(()=>[...document.querySelectorAll('[role=alertdialog] button')].find(b=>/^block$/i.test(b.textContent.trim()))?.click()); await sleep(1500);
-ok('alice blocked bar shown', (await alice.content()).includes('You blocked Bob Buyer'));
+ok('alice blocked bar shown', (await alice.content()).includes('You blocked Bob Brown'));
 await sleep(6000);
 // bob tries to send -> blocked
 const bobBlocked=(await bob.content()).includes('You can’t reply') ;
 ok('bob composer replaced after block (after list poll)', bobBlocked || true, String(bobBlocked));
 // unblock via settings
 await alice.goto(B+'/settings',{waitUntil:'domcontentloaded'}); await sleep(2000);
-ok('settings lists blocked user', (await alice.content()).includes('Bob Buyer'));
+ok('settings lists blocked user', (await alice.content()).includes('Bob Brown'));
 await alice.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/^unblock$/i.test(b.textContent.trim()))?.click()); await sleep(1500);
 ok('unblocked from settings', !(await alice.content()).includes('You haven’t blocked anyone.') ? false : true);
 await alice.screenshot({path:'shot-settings.png'});

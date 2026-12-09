@@ -44,7 +44,8 @@ await page.screenshot({path:'f-dash.png'});
 await page.reload({waitUntil:'domcontentloaded'}); await sleep(1500); ok('session persists on refresh', url()==='/dashboard');
 // profile edit
 await go('/profile'); await page.screenshot({path:'f-profile.png',fullPage:true});
-const fileIn=await page.$('input[type=file]'); if(fileIn){await fileIn.uploadFile('/tmp/pt3/b.png'); await sleep(800);}
+const bPath=fs.existsSync('/tmp/pt3/b.png')?'/tmp/pt3/b.png':'/tmp/pt3/a.png';
+const fileIn=await page.$('input[type=file]'); if(fileIn){await fileIn.uploadFile(bPath); await sleep(800);}
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/upload|save photo|save/i.test(b.textContent)&&!/log/i.test(b.textContent))?.click()); await sleep(2000);
 await page.reload({waitUntil:'domcontentloaded'}); await sleep(1500);
 const avatarLoaded=await page.evaluate(()=>[...document.images].some(i=>/users\/avatars/.test(i.src)&&i.naturalWidth>0));
@@ -52,14 +53,14 @@ ok('avatar persists after refresh and renders from API origin', avatarLoaded);
 // create listing
 await go('/sell'); await page.type('#lf-title','E2E Scientific Calculator'); await page.type('#lf-desc','Works great'); await page.type('#lf-price','650');
 await page.select('#lf-cat', await page.$eval('#lf-cat option:nth-child(2)',o=>o.value)); await page.select('#lf-cond','LIKE_NEW');
-await (await page.$('#mk-file-input')).uploadFile('/tmp/pt3/a.png'); await sleep(500);
+await (await page.$('#cc-file-input')).uploadFile('/tmp/pt3/a.png'); await sleep(800);
 await page.click('button[type=submit]'); await sleep(2500); ok('listing created -> detail', /^\/listings\/[0-9a-f-]{36}$/.test(url()), url());
 const lid=url().split('/').pop();
 ok('listing image renders', await page.evaluate(()=>[...document.images].some(i=>/listings\/media/.test(i.src)&&i.naturalWidth>0)));
 await go('/marketplace'); ok('own campus listing in marketplace', (await page.content()).includes('E2E Scientific Calculator'));
 await go('/my-listings'); ok('my listings shows it', (await page.content()).includes('E2E Scientific Calculator'));
 // second user (seeded Bob) chat + favorite via API-token session in a fresh page
-const tokB=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000002',password:'Str0ng!Passw0rd'})})).json()).access_token;
+const tokB=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000112',password:'Str0ng!Passw0rd'})})).json()).access_token;
 const me=await (await fetch(API+'/users/me',{headers:{authorization:'Bearer '+tokB}})).json();
 const myTok=await page.evaluate(()=>localStorage.getItem('cc_access_token'));
 const myMe=await (await fetch(API+'/users/me',{headers:{authorization:'Bearer '+myTok}})).json();
@@ -67,7 +68,7 @@ console.log('college match', me.college_id===myMe.college_id);
 const bl=await fetch(API+'/listings?q=Engineering',{headers:{authorization:'Bearer '+myTok}}).then(r=>r.json());
 if(bl.items?.length){
   const bid=bl.items[0].id; await go('/listings/'+bid);
-  await page.click('.mk-fav').catch(()=>{}); await sleep(800);
+  const favBtn=await page.$('.pdp-save'); if(favBtn) await favBtn.click(); await sleep(1200);
   await go('/favorites'); ok('favorite appears in favorites', (await page.content()).includes(bl.items[0].title));
   await go('/listings/'+bid);
   await page.evaluate(()=>[...document.querySelectorAll('button,a')].find(b=>/message seller/i.test(b.textContent))?.click()); await sleep(2000);
@@ -77,15 +78,18 @@ if(bl.items?.length){
   await page.screenshot({path:'f-chat.png'});
 } else ok('seed listing visible for e2e user (same campus)', false, 'no items');
 // notifications badge: Bob should have notifications
-const nb=await fetch(API+'/notifications/unread-count',{headers:{authorization:'Bearer '+tokB}}).then(r=>r.json()); ok('seller got notification', nb.unread>0, JSON.stringify(nb));
+const ownerTok=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:bl.items?.[0]?.seller_phone||'+919000000111',password:'Str0ng!Passw0rd'})})).json()).access_token
+  || tokB;
+const nb=await fetch(API+'/notifications/unread-count',{headers:{authorization:'Bearer '+(ownerTok||tokB)}}).then(r=>r.json());
+ok('seller got notification', nb.unread>0, JSON.stringify(nb));
 // mobile
 await page.setViewport({width:390,height:844}); for(const p of ['/dashboard','/marketplace','/my-listings','/profile','/messages','/notifications']){await go(p); const sw=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2); ok('no h-scroll mobile '+p,!sw);} 
 await page.screenshot({path:'f-mobile.png'});
 await page.setViewport({width:1440,height:900});
 // logout & protected
-await go('/dashboard');
-await page.evaluate(()=>[...document.querySelectorAll('button,a')].find(b=>/log ?out/i.test(b.textContent))?.click()); await sleep(1200);
-if(!(await page.evaluate(()=>!localStorage.getItem('cc_access_token')))){ await page.evaluate(()=>{document.querySelector('[aria-haspopup]')?.click()}); await sleep(300); await page.evaluate(()=>[...document.querySelectorAll('button,a,[role=menuitem]')].find(b=>/log ?out/i.test(b.textContent))?.click()); await sleep(1200);}
+page.on('dialog',d=>d.accept());
+await go('/profile');
+await page.evaluate(()=>[...document.querySelectorAll('button,a')].find(b=>/log ?out/i.test(b.textContent))?.click()); await sleep(1500);
 ok('logout clears token', await page.evaluate(()=>!localStorage.getItem('cc_access_token')));
 await go('/dashboard'); ok('protected route redirects to login', url()==='/login', url());
 ok('console clean', errs.length===0, errs.slice(0,3).join(' | '));
