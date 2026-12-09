@@ -29,6 +29,7 @@ class UserMeOut(BaseModel):
     username: str
     phone: str
     email: Optional[str] = None
+    college_email_verified: bool = False
     profile_image_url: Optional[str] = None
     college: Optional[CollegeOut] = None
     department: Optional[DepartmentBrief] = None
@@ -108,6 +109,30 @@ class ProfileSummaryOut(BaseModel):
     ratings_count: int = 0
     rating_average: Optional[float] = None
     latest_listings: list[ProfileListingPreview] = []
+
+
+class CollegeEmailOtpSendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=6, max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def _college_email(cls, value: str) -> str:
+        try:
+            normalized = validate_email(
+                value.strip(), check_deliverability=False
+            ).normalized.lower()
+        except EmailNotValidError:
+            raise ValueError(EMAIL_ERROR)
+        domain = normalized.rsplit("@", 1)[-1]
+        if not (domain.endswith(".edu") or domain.endswith(".edu.in")):
+            raise ValueError("Use a college email ending in .edu or .edu.in.")
+        return normalized
+
+
+class CollegeEmailOtpVerifyRequest(CollegeEmailOtpSendRequest):
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
 class NotificationPreferencesOut(BaseModel):

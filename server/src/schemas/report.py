@@ -9,6 +9,21 @@ from src.models.report import ReportReason, ReportStatus
 REPORT_DESCRIPTION_MAX = 1000
 
 
+class SafetyReportCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: str = Field(pattern="^(SCAM|HARASSMENT|PROHIBITED_ITEM|BUG)$")
+    description: str = Field(min_length=8, max_length=REPORT_DESCRIPTION_MAX)
+
+    @field_validator("description")
+    @classmethod
+    def _safety_description(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 8:
+            raise ValueError("Please provide at least 8 characters of detail.")
+        return value
+
+
 class ReportCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

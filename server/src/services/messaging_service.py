@@ -787,6 +787,7 @@ def list_blocks(db: Session, user: User) -> list[BlockedUserOut]:
         BlockedUserOut(
             id=u.id,
             full_name=u.full_name,
+            username=u.username,
             profile_image_url=u.profile_image_url,
             is_verified=u.is_verified,
             blocked_at=blocked_at,

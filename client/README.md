@@ -2,7 +2,7 @@
 
 ```bash
 npm install
-cp .env.example .env   # set VITE_API_BASE_URL
+cp .env.example .env   # Vite proxies relative /api requests to the local API
 npm run dev
 ```
 

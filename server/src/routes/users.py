@@ -1,7 +1,10 @@
 import uuid
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -14,9 +17,13 @@ from src.core.rate_limit import (
     profile_photo_limiter,
 )
 from src.models.notification_preference import NotificationPreference
+from src.models.report import Report
+from src.models.user_block import UserBlock
 from src.schemas.listing import PublicProfileOut
 from src.schemas.messaging import BlockedUserOut, BlockOut
 from src.schemas.user import (
+    CollegeEmailOtpSendRequest,
+    CollegeEmailOtpVerifyRequest,
     DepartmentBrief,
     NotificationPreferencesOut,
     NotificationPreferencesUpdateRequest,
@@ -24,7 +31,7 @@ from src.schemas.user import (
     UserMeOut,
     UserProfileUpdateRequest,
 )
-from src.services import listing_service, messaging_service, profile_service
+from src.services import college_email_service, listing_service, messaging_service, profile_service
 from src.services.audit_service import log_event
 from src.services.image_validation import validate_college_id_image
 from src.services.profile_image_validation import validate_profile_image
@@ -263,6 +270,90 @@ def update_notification_preferences(
     db.commit()
     db.refresh(preference)
     return NotificationPreferencesOut.model_validate(preference)
+
+
+# -------------------------------------------------------------- email linking
+@router.post("/me/college-email/send-otp")
+def send_college_email_code(
+    payload: CollegeEmailOtpSendRequest, user: CurrentUser, db: DbSession
+) -> dict:
+    return college_email_service.send_college_email_otp(db, user, payload.email)
+
+
+@router.post("/me/college-email/verify-otp", response_model=UserMeOut)
+def verify_college_email_code(
+    payload: CollegeEmailOtpVerifyRequest, user: CurrentUser, db: DbSession
+) -> UserMeOut:
+    updated = college_email_service.verify_college_email_otp(db, user, payload.email, payload.code)
+    return profile_service.to_profile_out(updated)
+
+
+@router.get("/me/export")
+def export_current_user_data(user: CurrentUser, db: DbSession) -> JSONResponse:
+    """Download a privacy-conscious JSON export of the caller's account data."""
+    preferences = db.execute(
+        select(NotificationPreference).where(NotificationPreference.user_id == user.id)
+    ).scalar_one_or_none()
+    blocks = (
+        db.execute(
+            select(UserBlock)
+            .where(UserBlock.blocker_id == user.id)
+            .order_by(UserBlock.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    reports = (
+        db.execute(
+            select(Report).where(Report.reported_by == user.id).order_by(Report.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    payload = {
+        "exported_at": datetime.now(timezone.utc),
+        "account": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "username": user.username,
+            "email": user.email,
+            "college_email_verified": user.college_email_verified,
+            "phone": user.phone,
+            "verification_status": user.verification_status,
+            "is_verified": user.is_verified,
+            "created_at": user.created_at,
+        },
+        "notification_preferences": (
+            {
+                "email_notifications": preferences.email_notifications,
+                "message_notifications": preferences.message_notifications,
+                "offer_notifications": preferences.offer_notifications,
+                "social_notifications": preferences.social_notifications,
+                "marketing_notifications": preferences.marketing_notifications,
+            }
+            if preferences
+            else NotificationPreferencesOut().model_dump()
+        ),
+        "blocked_user_ids": [block.blocked_id for block in blocks],
+        "reports": [
+            {
+                "id": report.id,
+                "reason": report.reason.value,
+                "description": report.description,
+                "status": report.status.value,
+                "created_at": report.created_at,
+            }
+            for report in reports
+        ],
+        "note": "Private college ID images, password hashes, session tokens, and hall ticket numbers are excluded.",
+    }
+    return JSONResponse(
+        content=jsonable_encoder(payload),
+        headers={
+            "Content-Disposition": 'attachment; filename="campuscircle-account-data.json"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 # -------------------------------------------------------------------- blocks

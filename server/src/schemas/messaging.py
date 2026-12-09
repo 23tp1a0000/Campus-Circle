@@ -10,6 +10,7 @@ MESSAGE_MAX = 2000
 class PersonBrief(BaseModel):
     id: uuid.UUID
     full_name: str
+    username: Optional[str] = None
     profile_image_url: Optional[str] = None
     is_verified: bool = False
 

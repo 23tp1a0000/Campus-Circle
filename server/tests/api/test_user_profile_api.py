@@ -244,6 +244,65 @@ def test_full_name_cannot_be_cleared_to_null(registered):
     assert response.status_code == 422
 
 
+# --------------------------------------------------------- settings endpoints
+def test_account_export_is_authenticated_and_excludes_secret_fields(registered):
+    token = registered.access_token()
+    response = registered.client.get("/api/v1/users/me/export", headers=auth_header(token))
+    assert response.status_code == 200
+    assert (
+        'attachment; filename="campuscircle-account-data.json"'
+        in response.headers["content-disposition"]
+    )
+    payload = response.json()
+    assert payload["account"]["username"]
+    assert "hall_ticket_number" not in payload["account"]
+    assert "password_hash" not in payload["account"]
+    assert response.headers["cache-control"] == "no-store"
+    assert registered.client.get("/api/v1/users/me/export").status_code == 401
+
+
+def test_college_email_verification_requires_a_valid_code_and_links_verified_email(
+    registered, monkeypatch
+):
+    from src.services.college_email_service import secrets
+
+    monkeypatch.setattr(secrets, "randbelow", lambda _limit: 123456)
+    token = registered.access_token()
+    headers = auth_header(token)
+    email = "asha@student.test.edu"
+    sent = registered.client.post(
+        "/api/v1/users/me/college-email/send-otp", json={"email": email}, headers=headers
+    )
+    assert sent.status_code == 200, sent.text
+    wrong = registered.client.post(
+        "/api/v1/users/me/college-email/verify-otp",
+        json={"email": email, "code": "000000"},
+        headers=headers,
+    )
+    assert wrong.status_code == 422
+    verified = registered.client.post(
+        "/api/v1/users/me/college-email/verify-otp",
+        json={"email": email, "code": "123456"},
+        headers=headers,
+    )
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["email"] == email
+    assert verified.json()["college_email_verified"] is True
+    assert (
+        registered.client.get("/api/v1/users/me", headers=headers).json()["college_email_verified"]
+        is True
+    )
+
+
+def test_college_email_flow_rejects_non_edu_email(registered):
+    response = registered.client.post(
+        "/api/v1/users/me/college-email/send-otp",
+        json={"email": "student@example.com"},
+        headers=auth_header(registered.access_token()),
+    )
+    assert response.status_code == 422
+
+
 # --------------------------------------------------------------- profile photo
 def _upload_bytes(fmt="JPEG", size=(600, 600)) -> bytes:
     buffer = io.BytesIO()
