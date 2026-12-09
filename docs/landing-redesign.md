@@ -590,3 +590,98 @@ first pass shipped "Drafters" showing a stack of books, which reads as a bug.
 | `ruff` / `black` / `mypy` | clean |
 | `pytest` | **243 passed** |
 | full E2E · API E2E | **23 / 23** · **42 / 42** |
+
+## 11. Selling: device + camera uploads, desktop workspace
+
+### 11.1 Two ways in, one validation path
+
+`ImageUploader` now offers three routes into the same validation code:
+
+| Route | Implementation |
+|---|---|
+| **Your device folders** | `<input type="file" multiple>` — any folder, drag-and-drop onto the grid also works |
+| **Camera, in-page** | `getUserMedia` viewfinder in a modal sheet: rear or front lens, repeated shutter presses, retake strip before accepting |
+| **Camera, native app** | `<input type="file" capture="environment">` fallback so capture never dead-ends |
+
+### 11.2 Why the camera has two paths
+
+`getUserMedia` only exists in a **secure context** (HTTPS, or `localhost` in
+development). On plain HTTP over a LAN IP — or when the student denies the
+permission prompt — a single-path implementation simply breaks. So the sheet
+detects the situation up front and switches itself:
+
+- `starting` — permission prompt in flight
+- `live` — viewfinder running (1920×1440 requested)
+- `native` — not a secure context, or no camera device: offers "Open device camera"
+- `denied` — renders *what actually happened*, plus "Allow again" and the native
+  path, and points at the padlock icon
+- `error` — "Try again" / native fallback
+
+Captured frames are drawn through a **1920 px max-edge clamp** and re-encoded as
+JPEG at q0.9, so a 12 MP phone photo is never posted at full size. Preview object
+URLs are owned by the sheet and revoked when it closes or a shot is discarded.
+
+The API now sends `Permissions-Policy: camera=(self), microphone=(), geolocation=(),
+payment=(), usb=()` — the capability is declared for this origin alone and every
+other powerful feature stays denied. Asserted in `test_security_api.py`.
+
+### 11.3 The old sell page on a desktop
+
+One 820 px centred card in a 1180 px page: every control stretched edge-to-edge
+and roughly a third of the viewport sat empty. Replaced with a two-column
+workspace:
+
+```
+┌─ Photos ──────────┐ ┌─ Item details ─────────────────┐
+│ 6 fixed slots     │ │ title                          │
+│ [Choose] [Camera] │ │ description                    │
+│ Buyer preview ────│ │ price | pricing                │
+│ (live card)       │ │ category | condition           │
+│                   │ │ location                       │
+│                   │ │              [Cancel][Publish] │
+└───────────────────┘ └────────────────────────────────┘
+```
+
+- Photo slots are a **fixed 3×2 grid** showing the gallery's real shape, with the
+  two actions on their own row — the earlier single drop-box overflowed once the
+  buttons were placed inside a square tile.
+- **Buyer preview** renders the card as a buyer will see it, updating as you
+  type. It also gives the narrow column enough content to fill the height.
+- Controls inside the panel use a tighter vertical rhythm than the shared form
+  defaults, so the whole workspace fits a 1000 px laptop without scrolling.
+- Edit listing adopts the identical shell (photos left, details right).
+
+### 11.4 Bugs found while verifying
+
+| Issue | Cause | Fix |
+|---|---|---|
+| Camera sheet rendered **clipped and offset** | a transformed ancestor (the page's `cc-fade-up` animation) makes `position: fixed` resolve against it | render the sheet through `createPortal(…, document.body)` |
+| "Cancel" appeared twice in the sheet | the footer had one and the actions row another | footer keeps only the switch-camera affordance |
+| Accept button read "Use  photos" | template rendered an empty count | label switches to "Take a photo" at zero |
+| Preview object URLs leaked | minted during render, never revoked | URLs stored with each shot and revoked on close/discard |
+| Photo tiles overflowed their tile | two labelled buttons stacked inside a square | fixed-slot grid + separate CTA row |
+
+### 11.5 Verified end to end
+
+Driven in a real browser with a fake camera device:
+
+- sheet opens, `videoWidth×videoHeight` = **1920×1440**, live class applied
+- shutter ×2 → "2 captured · 4 left" → accept → **2 tiles in the uploader**
+- denied-permission simulation → correct copy + both recovery paths present
+- local file upload of 2 files → `2/6`; `.css` upload → *"only JPG, PNG or WebP images."*
+- **full publish**: filled the form, submitted, landed on
+  `/listings/a6128daf…` with "Your listing is live!", both photos uploaded, the
+  intended image as the cover and the gallery showing 1/2
+- desktop 1440 and mobile 390, zero console errors
+
+### 11.6 Gates
+
+| Gate | Result |
+|---|---|
+| `eslint src/` | clean |
+| `vitest run` | 35 / 35 |
+| `npm run build` | ✓ |
+| `npm run verify:csp` | verified |
+| `ruff` / `black` / `mypy` | clean |
+| `pytest` | **243 passed** |
+| full E2E · API E2E | **23 / 23** · **42 / 42** |
