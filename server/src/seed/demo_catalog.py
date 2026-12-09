@@ -368,6 +368,465 @@ DEMO_LISTINGS: list[ListingSpec] = [
             "replaced last month. Was my backup unit; sold within a day."
         ),
     },
+    # ---------------------------------------------------- Academic Equipment
+    {
+        "slug": "wacom-drawing-tablet",
+        "title": "Wacom Intuos Drawing Tablet — Pen Included",
+        "category": "Academic Equipment",
+        "price": 4200,
+        "negotiable": True,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Design Studio, Block B",
+        "photo": "tablet",
+        "age_days": 3,
+        "views": 187,
+        "description": (
+            "Intuos tablet with the pressure-sensitive pen and a spare nib kit. "
+            "Bought for a UI/UX elective and used for about six weeks.\n\n"
+            "Works out of the box on Windows, macOS and Linux. USB cable and the "
+            "original pen holder are included; the surface has no scratches "
+            "because I always used the pen, never a stylus substitute."
+        ),
+    },
+    {
+        "slug": "a2-drawing-board",
+        "title": "A2 Drawing Board with T-Square — 6 Adjustable Angles",
+        "category": "Academic Equipment",
+        "price": 1600,
+        "negotiable": False,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Mechanical Workshop",
+        "photo": "drawing-board",
+        "age_days": 12,
+        "views": 96,
+        "description": (
+            "Solid wood A2 drawing board with a sliding T-square and six tilt "
+            "positions — the exact board the first-year Graphics syllabus assumes "
+            "you own.\n\n"
+            "Used for two semesters. The board face is clean, the T-square edge is "
+            "unmarked because I always taped my sheet. Hinges hold every angle "
+            "firmly. Foldable, so it fits under a hostel bed."
+        ),
+    },
+    # --------------------------------------------------------- Accessories
+    {
+        "slug": "laptop-backpack",
+        "title": "Laptop Backpack — 15.6in Padded Sleeve, Water Resistant",
+        "category": "Accessories",
+        "price": 850,
+        "negotiable": True,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "backpack",
+        "age_days": 4,
+        "views": 241,
+        "description": (
+            "Carries a 15.6in laptop in its own padded sleeve plus a full day of "
+            "books. Water-resistant shell, padded shoulder straps and a hidden "
+            "back pocket for a wallet.\n\n"
+            "Bought at the start of the year and used for one month before I "
+            "switched to a messenger bag. No tears, no broken zips, interior is "
+            "clean. All buckles work."
+        ),
+    },
+    {
+        "slug": "rgb-mechanical-keyboard",
+        "title": "Mechanical Keyboard — 87 Key, RGB, Blue Switches",
+        "category": "Accessories",
+        "price": 2750,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "keyboard",
+        "age_days": 6,
+        "views": 318,
+        "description": (
+            "Tenkeyless board with blue switches and per-key RGB. Great for coding "
+            "if you like a tactile click — fair warning, your roommate will hear it.\n\n"
+            "USB-C detachable cable included. All keys register cleanly, no "
+            "chatter or double-presses. Keycaps show light shine on WASD, "
+            "photographed. Fantastic for long lab sessions once you get used to it."
+        ),
+    },
+    # ----------------------------------------------------------- Books (3)
+    {
+        "slug": "clrs-algorithms",
+        "title": "Introduction to Algorithms (CLRS) — 4th Edition",
+        "category": "Books",
+        "price": 1450,
+        "negotiable": False,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Central Library, Block C",
+        "photo": "book-clrs",
+        "age_days": 5,
+        "views": 356,
+        "description": (
+            "The 4th edition of CLRS — the reference for DSA and interviews. "
+            "Hardcover, all 1300+ pages intact.\n\n"
+            "Pencil notes in the graph algorithms chapter (Ch. 22-24), everything "
+            "else unmarked. Spine is solid, no loose pages. Heavy book, so pickup "
+            "only unless you cover shipping."
+        ),
+    },
+    {
+        "slug": "hc-verma-concepts",
+        "title": "HC Verma Concepts of Physics — Volume 1 & 2",
+        "category": "Books",
+        "price": 520,
+        "negotiable": True,
+        "condition": "FAIR",
+        "status": "ACTIVE",
+        "location": "Central Library, Block C",
+        "photo": "book-verma",
+        "age_days": 15,
+        "views": 204,
+        "description": (
+            "Both volumes of the classic physics text — genuinely useful for "
+            "first-year mechanics and the engineering entrance crowd.\n\n"
+            "Honestly rated FAIR: covers are creased, Volume 1 has a coffee ring "
+            "on the back. Every page is readable and no exercise pages are torn "
+            "out. Solved examples are highlighted in pencil."
+        ),
+    },
+    # ------------------------------------------------- Calculators (2 more)
+    {
+        "slug": "casio-fx-82ms-used",
+        "title": "Casio FX-82MS Scientific Calculator — Spare Unit",
+        "category": "Calculators",
+        "price": 450,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Central Library, Block C",
+        "photo": "calculator-82ms",
+        "age_days": 9,
+        "views": 173,
+        "description": (
+            "The workhorse two-line scientific calculator. 240 functions, "
+            "everything the first-year maths syllabus needs.\n\n"
+            "Kept as a spare so it has barely any wear — display is crisp, all "
+            "keys responsive, slide cover included. Battery replaced this month. "
+            "Perfect cheap backup if yours just died before an exam."
+        ),
+    },
+    # ---------------------------------------------------- Bicycles (2 more)
+    {
+        "slug": "btwin-rockrider-mtb",
+        "title": "Btwin Rockrider 26T Mountain Bike — Serviced",
+        "category": "Bicycles",
+        "price": 7200,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Cycle Stand, Gate 2",
+        "photo": "bicycle-orange",
+        "age_days": 10,
+        "views": 287,
+        "description": (
+            "Rockrider hardtail that has done two years of campus commuting and "
+            "the occasional Sunday trail. Front suspension, 21 gears, rim brakes "
+            "replaced this term.\n\n"
+            "Fully serviced last week: new brake blocks, chain cleaned and oiled, "
+            "gears re-indexed. Tyres have roughly 70% tread left. Light rust on a "
+            "couple of bolt heads, structurally perfect."
+        ),
+    },
+    # ------------------------------------------------- Sports Equipment
+    {
+        "slug": "yonex-badminton-racket",
+        "title": "Yonex Astrox 88 Play Badminton Racket",
+        "category": "Sports Equipment",
+        "price": 2400,
+        "negotiable": False,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Sports Ground Pavilion",
+        "photo": "racket",
+        "age_days": 2,
+        "views": 165,
+        "description": (
+            "Astrox 88 Play, 4UG5, factory strung at 24lbs. Head-heavy balance, so "
+            "it is forgiving for smashes if you are still learning.\n\n"
+            "Played maybe eight games with it. No chips, no cracks, grip replaced "
+            "with a fresh overgrip. Comes with the full-length cover. Selling "
+            "because I moved to a lighter Nanoflare."
+        ),
+    },
+    {
+        "slug": "cricket-bat-kashmir-willow",
+        "title": "Kashmir Willow Cricket Bat — Full Size, Oiled",
+        "category": "Sports Equipment",
+        "price": 950,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Sports Ground Pavilion",
+        "photo": "cricket-bat",
+        "age_days": 13,
+        "views": 142,
+        "description": (
+            "Full-size Kashmir willow bat, already knocked in and oiled so it is "
+            "match-ready rather than a project.\n\n"
+            "Used for two inter-department tournaments. The edges have the usual "
+            "seasoning marks and the toe has a protective facing. Handle grip is "
+            "new. No cracks or splitting."
+        ),
+    },
+    # ------------------------------------------------------- Lab Equipment
+    {
+        "slug": "vernier-calliper-set",
+        "title": "Vernier Calliper & Micrometer Screw Gauge Set",
+        "category": "Lab Equipment",
+        "price": 780,
+        "negotiable": False,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Science Block, Lab 3",
+        "photo": "vernier",
+        "age_days": 7,
+        "views": 231,
+        "description": (
+            "Stainless steel vernier calliper (150mm, 0.02mm least count) and an "
+            "outside micrometer (0-25mm, 0.01mm). Both in their own felt-lined "
+            "cases.\n\n"
+            "Required for the first-year physics lab record. Used for one set of "
+            "experiments, so the jaws are unmarked and the thimbles turn smoothly. "
+            "Zero error checked and nil on both."
+        ),
+    },
+    # ------------------------------------------------------------ Furniture
+    {
+        "slug": "mesh-study-chair",
+        "title": "Mesh Study Chair — Lumbar Support, Swivel Base",
+        "category": "Furniture",
+        "price": 2850,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "chair",
+        "age_days": 8,
+        "views": 264,
+        "description": (
+            "Breathable mesh back with lumbar support, height adjustment and a "
+            "five-wheel swivel base. Made four-hour study blocks in a hostel room "
+            "survivable.\n\n"
+            "Two years old. Gas lift still holds height properly, all five wheels "
+            "roll smoothly, no tears in the mesh. The armrest pads show light "
+            "scuffing. Easy to carry down to the gate; no tools needed to split it."
+        ),
+    },
+    # --------------------------------------------------------- Laptops
+    {
+        "slug": "lenovo-ideapad-slim",
+        "title": "Lenovo IdeaPad Slim 3 — Ryzen 5, 8GB, 512GB",
+        "category": "Laptops",
+        "price": 26500,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block C, Room 108",
+        "photo": "laptop-lenovo",
+        "age_days": 14,
+        "views": 402,
+        "description": (
+            "Ryzen 5 7520U, 8GB LPDDR5, 512GB SSD, 15.6in FHD. Light enough to "
+            "carry to lectures all day and quick enough for VS Code, browsers and "
+            "Zoom at once.\n\n"
+            "Bought 18 months ago. Battery gives about 5 hours of mixed use. Small "
+            "hairline scratch on the lid, screen is flawless. Original 65W charger "
+            "included, Windows 11 freshly installed."
+        ),
+    },
+    # ----------------------------------------------------- Mobile Phones
+    {
+        "slug": "oneplus-nord-phone",
+        "title": "OnePlus Nord CE 3 Lite — 8GB/128GB, Pastel Lime",
+        "category": "Mobile Phones",
+        "price": 11800,
+        "negotiable": True,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Hostel Block C, Room 108",
+        "photo": "mobile-phones",
+        "age_days": 5,
+        "views": 445,
+        "description": (
+            "6.7in 120Hz display, 5000mAh battery and 67W fast charging — a full "
+            "charge in about 45 minutes.\n\n"
+            "Used as a secondary phone for about eight months, always in a case "
+            "with a screen protector. No cracks, no dead pixels. Includes the 67W "
+            "charger and a clear case. Factory reset before handover."
+        ),
+    },
+    # -------------------------------------------------------- Electronics
+    {
+        "slug": "jbl-bluetooth-speaker",
+        "title": "JBL Go 3 Portable Bluetooth Speaker",
+        "category": "Electronics",
+        "price": 1850,
+        "negotiable": False,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "speaker",
+        "age_days": 11,
+        "views": 276,
+        "description": (
+            "Pocket-sized, water-resistant and genuinely loud for a hostel room. "
+            "About 5 hours at moderate volume.\n\n"
+            "Used through one year of hostel life, so the fabric mesh has a couple "
+            "of light marks. Speaker driver is clean, no distortion, Bluetooth "
+            "pairs instantly. USB-C cable included. Original box not available."
+        ),
+    },
+    {
+        "slug": "mi-power-bank-20000",
+        "title": "Mi Power Bank 3i — 20000mAh, 18W Fast Charge",
+        "category": "Electronics",
+        "price": 950,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "powerbank",
+        "age_days": 16,
+        "views": 189,
+        "description": (
+            "20000mAh with dual output and 18W fast charging — about four full "
+            "phone charges, which covers a long train journey home.\n\n"
+            "Bought last year, cycles are low because I mostly charged at the "
+            "hostel. Holds charge well; I tested it down to two full charges last "
+            "week. Slight scuff on one corner, both USB-A ports work."
+        ),
+    },
+    # -------------------------------------------------------- Hostel Items
+    {
+        "slug": "mini-fridge-hostel",
+        "title": "Mini Refrigerator 45L — Single Door, Hostel Size",
+        "category": "Hostel Items",
+        "price": 5400,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "fridge",
+        "age_days": 18,
+        "views": 322,
+        "description": (
+            "45L single-door fridge with a small chiller compartment — keeps milk, "
+            "fruit and leftovers cold without tripping the hostel supply.\n\n"
+            "Runs quietly, cools properly and has never needed a gas refill. "
+            "Interior cleaned and deodorised. Light dent on the side panel that is "
+            "against the wall anyway. Needs a standard 16A socket."
+        ),
+    },
+    {
+        "slug": "led-study-lamp",
+        "title": "LED Study Lamp — Dimmable, USB Charging Port",
+        "category": "Hostel Items",
+        "price": 640,
+        "negotiable": False,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Hostel Block D, Room 214",
+        "photo": "lamp",
+        "age_days": 6,
+        "views": 154,
+        "description": (
+            "Dimmable LED desk lamp with five brightness levels and a built-in USB "
+            "port for charging your phone. Flicker-free, so it is comfortable for "
+            "long reading sessions.\n\n"
+            "Used for one semester. All modes work, base is unmarked, USB port "
+            "charges at a normal rate. Foldable arm makes it easy to pack."
+        ),
+    },
+    # -------------------------------------------------------- Stationery
+    {
+        "slug": "spiral-notebook-set",
+        "title": "Spiral Notebook Set — 5 Books, 200 Pages Each",
+        "category": "Stationery",
+        "price": 320,
+        "negotiable": False,
+        "condition": "NEW",
+        "status": "ACTIVE",
+        "location": "Central Library, Block C",
+        "photo": "notebook",
+        "age_days": 1,
+        "views": 87,
+        "description": (
+            "Five A5 spiral notebooks, 200 ruled pages each, with a pen loop on "
+            "the cover. Bought a bulk pack and only needed two.\n\n"
+            "Brand new and unopened — still in the shrink wrap. Good paper weight "
+            "so gel pens do not bleed through. Selling the set together at what I "
+            "paid for the pack."
+        ),
+    },
+    {
+        "slug": "mini-drafter-set",
+        "title": "Mini Drafter — Engineering Drawing Instrument",
+        "category": "Drafters",
+        "price": 690,
+        "negotiable": False,
+        "condition": "LIKE_NEW",
+        "status": "ACTIVE",
+        "location": "Mechanical Workshop",
+        "photo": "mini-drafter",
+        "age_days": 4,
+        "views": 119,
+        "description": (
+            "Standard mini drafter with a locking protractor head and a clear "
+            "scale. Saves you drawing every parallel line by hand.\n\n"
+            "Used for one semester of Engineering Graphics and stored in its case "
+            "since. The head locks at every angle, scales are unmarked and the "
+            "clamp grips a board firmly. Comes with the original pouch."
+        ),
+    },
+    {
+        "slug": "gel-pen-highlighter-pack",
+        "title": "Gel Pen & Highlighter Pack — 10 Pieces, No Bleed",
+        "category": "Stationery",
+        "price": 280,
+        "negotiable": False,
+        "condition": "NEW",
+        "status": "ACTIVE",
+        "location": "Central Library, Block C",
+        "photo": "pens",
+        "age_days": 2,
+        "views": 73,
+        "description": (
+            "Ten-piece set: quick-dry black gel pens plus assorted-colour "
+            "highlighters that do not bleed through thin notebook paper.\n\n"
+            "Brand new, sealed pack. Bought two by mistake while stocking up for "
+            "the semester. Great for colour-coding lab records and lecture notes."
+        ),
+    },
+    # ------------------------------------------------------------- Other
+    {
+        "slug": "lab-coat-and-apron",
+        "title": "Lab Coat + Safety Apron Set — Size M",
+        "category": "Other",
+        "price": 380,
+        "negotiable": True,
+        "condition": "GOOD",
+        "status": "ACTIVE",
+        "location": "Science Block, Lab 3",
+        "photo": "labcoat",
+        "age_days": 20,
+        "views": 118,
+        "description": (
+            "White cotton lab coat in size M with two deep pockets, plus a "
+            "chemical-resistant apron for the heavier workshops.\n\n"
+            "Washed and ironed, ready to wear. There is one faint stain on the "
+            "left cuff from a titration practical, photographed. All buttons "
+            "intact. Compulsory kit for first-year chemistry and workshop labs."
+        ),
+    },
 ]
 
 # ------------------------------------------------------------------- activity
