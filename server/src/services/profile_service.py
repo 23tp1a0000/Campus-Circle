@@ -85,8 +85,12 @@ def update_profile(db: Session, user: User, payload: UserProfileUpdateRequest) -
                 "This email is already used by another account.", code="email_taken"
             )
 
+    email_changed = "email" in changes and changes["email"] != user.email
     for field, value in changes.items():
         setattr(user, field, value)
+    if email_changed:
+        # Profile edits may save an address, but only the OTP flow can verify it.
+        user.college_email_verified = False
 
     try:
         db.commit()

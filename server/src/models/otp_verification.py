@@ -15,7 +15,7 @@ OTP_PURPOSE_PASSWORD_RESET = "password_reset"
 class OTPVerification(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "otp_verifications"
 
-    phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    phone: Mapped[str] = mapped_column(String(255), nullable=False)
     purpose: Mapped[str] = mapped_column(String(30), nullable=False)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

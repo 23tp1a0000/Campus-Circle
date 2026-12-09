@@ -77,6 +77,16 @@ class Settings(BaseSettings):
     TWILIO_FROM_NUMBER: str = ""
     TWILIO_MESSAGING_SERVICE_SID: str = ""
 
+    # College-email verification delivery (SMTP). When unset, local development
+    # logs a code to the API console; production refuses to create a fake send.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+
     # Logging
     LOG_LEVEL: str = "INFO"
 

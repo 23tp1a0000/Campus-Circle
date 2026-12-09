@@ -17,6 +17,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     email: Mapped[Optional[str]] = mapped_column(
         String(255), unique=True, nullable=True, index=True
     )
+    college_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     password_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     profile_image_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     phone: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)

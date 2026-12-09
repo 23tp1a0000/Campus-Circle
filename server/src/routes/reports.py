@@ -5,17 +5,51 @@ from fastapi import APIRouter, Depends, Query, Request, status
 
 from src.core.dependencies import AdminUser, CurrentUser, DbSession
 from src.core.rate_limit import report_limiter
-from src.models.report import ReportStatus
+from src.models.report import Report, ReportReason, ReportStatus
 from src.schemas.report import (
     AdminReportOut,
     AdminReportPageOut,
     AdminReportUpdateRequest,
     ReportCreateRequest,
     ReportOut,
+    SafetyReportCreateRequest,
 )
 from src.services import report_service
 
 router = APIRouter(tags=["reports"])
+
+
+@router.post(
+    "/safety/reports",
+    response_model=ReportOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(report_limiter)],
+)
+def create_safety_report(
+    payload: SafetyReportCreateRequest, db: DbSession, user: CurrentUser
+) -> ReportOut:
+    reason = {
+        "SCAM": ReportReason.SCAM,
+        "HARASSMENT": ReportReason.HARASSMENT,
+        "PROHIBITED_ITEM": ReportReason.PROHIBITED_ITEM,
+        "BUG": ReportReason.OTHER,
+    }[payload.category]
+    report = Report(
+        reported_by=user.id,
+        reason=reason,
+        description=f"Safety category: {payload.category}\n{payload.description}",
+        status=ReportStatus.PENDING,
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return ReportOut(
+        id=report.id,
+        reason=report.reason,
+        description=report.description,
+        status=report.status,
+        created_at=report.created_at,
+    )
 
 
 @router.post(

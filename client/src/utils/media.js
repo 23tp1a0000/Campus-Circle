@@ -1,7 +1,7 @@
 // Image URLs returned by the API are root-relative (e.g. /api/v1/users/avatars/..).
 // In the browser those would resolve against the Vite/web origin, so prefix the
 // API origin. Absolute URLs, blob: and data: URLs pass through untouched.
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 export const API_ORIGIN = (() => {
   try {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useDashboardData } from '../../context/DashboardContext';
 import { useToast } from '../../components/common/Toast';
@@ -17,6 +18,8 @@ export default function Profile() {
   const { refreshCurrentUser } = useAuth();
   const { refresh: refreshDashboard } = useDashboardData();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const editRequested = searchParams.get('edit') === 'true';
 
   const [profile, setProfile] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -116,6 +119,7 @@ export default function Profile() {
           <ProfileDetailsCard
             profile={profile}
             departments={departments}
+            autoEdit={editRequested}
             onSave={handleSave}
             onToast={toast}
           />

@@ -27,7 +27,7 @@ const differs = (a, b) => Object.keys(a).some((k) => String(a[k] ?? '') !== Stri
  * API rejects it too. Everything else validates client-side first so the user
  * never round-trips just to learn a name is blank.
  */
-export default function ProfileDetailsCard({ profile, departments, onSave, onToast }) {
+export default function ProfileDetailsCard({ profile, departments, onSave, onToast, autoEdit = false }) {
   const uid = useId();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(() => build(profile));
@@ -35,6 +35,7 @@ export default function ProfileDetailsCard({ profile, departments, onSave, onToa
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const nameRef = useRef(null);
+  const autoEditConsumed = useRef(false);
 
   useEffect(() => {
     if (editing) return;
@@ -69,6 +70,14 @@ export default function ProfileDetailsCard({ profile, departments, onSave, onToa
     setErrors({});
     setEditing(true);
   };
+
+  useEffect(() => {
+    if (autoEdit && !editing && !autoEditConsumed.current) {
+      autoEditConsumed.current = true;
+      setErrors({});
+      setEditing(true);
+    }
+  }, [autoEdit, editing]);
 
   const cancel = () => {
     setForm(baseline);

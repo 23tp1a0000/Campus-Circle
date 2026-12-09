@@ -20,6 +20,14 @@ see `server/src/routes/`.
 | POST | /auth/password-reset/verify-otp | none | Returns a reset token |
 | POST | /auth/password-reset/complete | reset token | Sets new password, revokes all sessions |
 | GET | /users/me | access token | Current user's own profile (no sensitive fields) |
+| GET | /users/me/export | access token | Download account profile, notification preferences, block IDs and report history as private JSON; excludes credentials and private ID images |
+| POST | /users/me/college-email/send-otp | access token | Create a short-lived OTP for a `.edu` / `.edu.in` address (development code is logged when SMTP is unset; configure SMTP_* variables for delivery, production fails closed without SMTP) |
+| POST | /users/me/college-email/verify-otp | access token | Verify a one-time college-email code and link the verified address |
+| GET | /users/me/preferences | access token | Read notification preferences (defaults returned if not yet saved) |
+| PATCH | /users/me/preferences | access token | Persist notification preferences |
+| GET | /users/me/blocks | access token | List students blocked by the caller |
+| DELETE | /users/{user_id}/block | access token | Unblock a student |
+| POST | /safety/reports | access token | Submit a private safety report for moderation review |
 | PUT | /users/me/college-id | access token | Submit front and back ID photos; status becomes PENDING for admin review |
 | GET | /users/me/college-id | access token | Streams the caller's private front ID image |
 | GET | /users/me/college-id/back | access token | Streams the caller's private back ID image |
@@ -30,8 +38,7 @@ see `server/src/routes/`.
 
 ## Planned (later phases, per docs/development-phases.md)
 
-`/listings*`, `/listings/{id}/favorite`, `/favorites`, `/conversations*`,
-`/reports`, `/comments`, `/follows`, `/offers`, `/notifications`, `/blocks`.
+`/listings/{id}/favorite`, `/comments`, `/follows`, and `/offers` remain planned.
 Do not treat these as implemented until the corresponding router exists under
 `server/src/routes/`.
 

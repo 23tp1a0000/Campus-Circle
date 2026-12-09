@@ -458,6 +458,48 @@ def test_report_a_listing_and_prevent_duplicates(
     assert client.get(f"{API}/reports/mine", headers=auth_header(seller_token)).json() == []
 
 
+def test_settings_safety_report_creates_moderation_queue_item(client, buyer_token):
+    headers = auth_header(buyer_token)
+    created = client.post(
+        f"{API}/safety/reports",
+        json={"category": "HARASSMENT", "description": "A student sent threatening messages."},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    report = created.json()
+    assert report["reason"] == "HARASSMENT"
+    assert report["status"] == "PENDING"
+    assert "Safety category: HARASSMENT" in report["description"]
+    mine = client.get(f"{API}/reports/mine", headers=headers).json()
+    assert len(mine) == 1 and mine[0]["id"] == report["id"]
+
+
+def test_settings_safety_report_validates_category_and_requires_auth(client, buyer_token):
+    assert (
+        client.post(
+            f"{API}/safety/reports",
+            json={"category": "INVALID", "description": "Detailed issue"},
+            headers=auth_header(buyer_token),
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            f"{API}/safety/reports",
+            json={"category": "SCAM", "description": "short"},
+            headers=auth_header(buyer_token),
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            f"{API}/safety/reports",
+            json={"category": "SCAM", "description": "A scam happened."},
+        ).status_code
+        == 401
+    )
+
+
 def test_report_validation(client, seller_token, buyer_token, listing, campus, outsider):
     seller, buyer = campus
     assert report(client, buyer_token, reason="SCAM").status_code == 422

@@ -4,7 +4,7 @@ import { createFrontendCspPlugin } from './scripts/frontend-csp.mjs'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
-  const apiBaseUrl = env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+  const apiBaseUrl = env.VITE_API_BASE_URL || '/api/v1'
 
   return {
     plugins: [
