@@ -101,6 +101,39 @@ DEMO_BUYERS: list[UserSpec] = [
         "is_verified": False,
         "bio": "Mech third-year. Cycling to class every day.",
     },
+    {
+        "key": "buyer3",
+        "full_name": "Ananya Iyer",
+        "username": "demo_buyer3",
+        "phone": "+919876500004",
+        "email": "ananya.iyer@example.edu",
+        "department": "Electrical and Electronics Engineering",
+        "year_of_study": 1,
+        "is_verified": True,
+        "bio": "First-year EEE. Setting up a study desk from scratch, one deal at a time.",
+    },
+    {
+        "key": "buyer4",
+        "full_name": "Rohit Verma",
+        "username": "demo_buyer4",
+        "phone": "+919876500005",
+        "email": "rohit.verma@example.edu",
+        "department": "Information Technology",
+        "year_of_study": 4,
+        "is_verified": True,
+        "bio": "Final-year IT. Selling off my hostel room before graduation.",
+    },
+    {
+        "key": "buyer5",
+        "full_name": "Sneha Nair",
+        "username": "demo_buyer5",
+        "phone": "+919876500006",
+        "email": "sneha.nair@example.edu",
+        "department": "Chemical Engineering",
+        "year_of_study": 2,
+        "is_verified": False,
+        "bio": "Chem second-year. Lab reports all week, thrifting on weekends.",
+    },
 ]
 
 DEMO_PASSWORD = "Str0ng!Passw0rd"
@@ -896,6 +929,73 @@ DEMO_CONVERSATIONS: list[ConversationSpec] = [
             },
         ],
     },
+    {
+        "listing": "sony-wh-1000xm4-headphones",
+        "buyer": "buyer3",
+        "muted": False,
+        "messages": [
+            {
+                "from": "buyer3",
+                "text": "Do the headphones come with the carry case and the aux cable?",
+                "minutes_ago": 70,
+            },
+            {
+                "from": "seller",
+                "text": (
+                    "Both, plus the flight adapter. The earpads are the original "
+                    "ones and still firm."
+                ),
+                "minutes_ago": 61,
+            },
+            {
+                "from": "buyer3",
+                "text": "Perfect. Could you hold them until Saturday morning?",
+                "minutes_ago": 8,
+            },
+        ],
+    },
+    {
+        "listing": "gate-cse-textbook-set",
+        "buyer": "buyer4",
+        "muted": False,
+        "messages": [
+            {
+                "from": "buyer4",
+                "text": (
+                    "I only need the algorithms and the compilers volume — would you "
+                    "split the set, or is it all-or-nothing?"
+                ),
+                "minutes_ago": 1500,
+            },
+            {
+                "from": "seller",
+                "text": "Splitting is fine. ₹700 for those two, the rest I will keep for the juniors.",
+                "minutes_ago": 1465,
+            },
+            {
+                "from": "buyer4",
+                "text": "Works for me. I will confirm once my stipend lands.",
+                "minutes_ago": 1440,
+            },
+        ],
+    },
+    {
+        "listing": "chemistry-lab-glassware-kit",
+        "buyer": "buyer5",
+        "muted": True,
+        "messages": [
+            {
+                "from": "buyer5",
+                "text": "Is the burette graduated to 0.1 ml? Our lab manual is strict about it.",
+                "minutes_ago": 4300,
+            },
+            {
+                "from": "seller",
+                "text": "It is — class A, 50 ml, and I still have the calibration slip.",
+                "minutes_ago": 4270,
+            },
+        ],
+    },
 ]
 
 # Notifications land on the demo seller so the Notifications screen is full.
@@ -944,12 +1044,27 @@ DEMO_NOTIFICATIONS: list[NotificationSpec] = [
         "is_read": True,
         "minutes_ago": 3000,
     },
+    {
+        "type": "new_message",
+        "conversation": 3,
+        "message": "Ananya Iyer: Perfect. Could you hold them until Saturday morning?",
+        "is_read": False,
+        "minutes_ago": 8,
+    },
+    {
+        "type": "new_message",
+        "conversation": 4,
+        "message": "Rohit Verma: Works for me. I will confirm once my stipend lands.",
+        "is_read": True,
+        "minutes_ago": 1440,
+    },
 ]
 
 # Saved items for the buyer, so Favorites and the saved counters are populated.
 DEMO_FAVORITES: list[tuple[str, str]] = [
     ("buyer", "dell-inspiron-15-3520"),
-    ("buyer", "sony-wh-1000xm4-headphones"),
+    ("buyer3", "sony-wh-1000xm4-headphones"),
+    ("buyer5", "chemistry-lab-glassware-kit"),
     ("buyer", "gate-cse-textbook-set"),
     ("buyer2", "hero-sprint-riot-26t"),
     ("buyer2", "chemistry-lab-glassware-kit"),

@@ -74,23 +74,77 @@
 
 /* ------------------------------------------------- header popovers (preview) */
 .cc-sh-pop { position: relative; }
-.cc-sh-pop-panel { position: absolute; right: -6px; top: calc(100% + 12px); width: 360px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; background: var(--cc-surface-solid); border: 1px solid var(--cc-border); border-radius: 20px; box-shadow: var(--cc-shadow-pop); animation: cc-pop-in .18s var(--cc-ease-out) both; outline: none; z-index: 50; }
+/* The panel is sized against the viewport height as well as the width: a chat
+   preview must never run off the bottom of a short laptop screen, so the list
+   body is the only scrolling part and the head/footer stay pinned. */
+.cc-sh-pop-panel {
+  position: absolute; right: -6px; top: calc(100% + 12px);
+  width: 368px; max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px);
+  display: flex; flex-direction: column;
+  background: var(--cc-surface-solid); border: 1px solid var(--cc-border);
+  border-radius: 20px; box-shadow: var(--cc-shadow-pop);
+  animation: cc-pop-in .18s var(--cc-ease-out) both;
+  outline: none; z-index: 50;
+}
+/* Every flex child needs an explicit min-height of 0 or the body refuses to
+   shrink below its content and pushes the panel past its max-height. */
+.cc-sh-pop-panel > * { min-height: 0; }
 .cc-sh-pop-panel::before { content: ''; position: absolute; top: -7px; right: 18px; width: 13px; height: 13px; background: var(--cc-surface-solid); border-left: 1px solid var(--cc-border); border-top: 1px solid var(--cc-border); transform: rotate(45deg); border-top-left-radius: 4px; }
-.cc-sh-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 10px; }
+.cc-sh-pop-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 18px 10px; }
+.cc-sh-pop-headmeta { flex: none; font-size: .72rem; font-weight: 800; letter-spacing: .02em; color: var(--cc-brand-ink); background: var(--cc-brand-tint); padding: 3px 9px; border-radius: 999px; }
 .cc-sh-pop-head h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.01em; }
 .cc-sh-pop-link { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--cc-brand-ink); font-weight: 700; font-size: .8rem; cursor: pointer; padding: 5px 8px; border-radius: 999px; }
 .cc-sh-pop-link:hover:not(:disabled) { background: var(--cc-brand-tint); }
 .cc-sh-pop-link:disabled { opacity: .5; cursor: default; }
-.cc-sh-pop-body { max-height: min(60vh, 420px); overflow-y: auto; padding: 0 8px 6px; }
-.cc-sh-pop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.cc-sh-pop-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; border-radius: 14px; background: transparent; color: var(--cc-text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
+/* flex + min-height:0 is what actually caps the list; the max-height is the
+   belt-and-braces ceiling for very tall viewports. */
+.cc-sh-pop-body { flex: 1 1 auto; min-height: 0; max-height: min(62vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 6px; }
+/* `grid-template-columns: minmax(0, 1fr)` is load-bearing: a bare `display: grid`
+   gives the implicit column a max-content track, so a long message preview
+   stretched the list (and the text inside it) way past the panel's 368px. */
+.cc-sh-pop-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.cc-sh-pop-item { width: 100%; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 9px 10px; border: 0; border-radius: 14px; background: transparent; color: var(--cc-text); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s; }
 .cc-sh-pop-item:hover, .cc-sh-pop-item:focus-visible { background: var(--cc-inset); outline: none; }
+.cc-sh-pop-item > * { min-width: 0; }
 .cc-sh-pop-item:focus-visible { box-shadow: inset 0 0 0 2px var(--cc-brand); }
-.cc-sh-pop-item.is-unread { background: var(--cc-brand-tint); }
-.cc-sh-pop-item.is-unread:hover { background: var(--cc-brand-tint-strong); }
+/* Unread is signalled by weight and the count chip, NOT by a shared brand wash:
+   a single violet band across several rows would re-flatten exactly the "who is
+   this?" distinction the identity rail exists to make. */
+.cc-sh-pop-item.is-unread { font-weight: 700; }
+
+/* ---- per-person identity: colour rail + tinted name ---------------------- */
+/* --id / --id-soft / --id-ink come from utils/identity via an inline style. */
+.cc-sh-pop-item.is-who { position: relative; padding-left: 13px; }
+.cc-sh-pop-rail {
+  position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 999px;
+  background: var(--id, var(--cc-brand)); opacity: .85;
+  transition: opacity .15s, top .15s, bottom .15s;
+}
+.cc-sh-pop-item.is-unread .cc-sh-pop-rail { top: 5px; bottom: 5px; opacity: 1; }
+.cc-sh-pop-item:hover .cc-sh-pop-rail, .cc-sh-pop-item:focus-visible .cc-sh-pop-rail { top: 3px; bottom: 3px; opacity: 1; }
+.cc-sh-pop-who { color: var(--id-ink, var(--cc-text)) !important; }
+/* Unread reads as weight, not as "lose your colour". */
+.cc-sh-pop-item.is-unread .cc-sh-pop-who { font-weight: 800; }
+/* A quiet identity wash behind the row, so the colour reads as "this person",
+   not just decoration. Unread rows sit on the wash permanently and read heavier. */
+.cc-sh-pop-item.is-who.is-unread {
+  background: var(--id-soft, var(--cc-inset));
+  box-shadow: inset 0 0 0 1px var(--id-ring, transparent);
+}
+.cc-sh-pop-item.is-who:hover, .cc-sh-pop-item.is-who:focus-visible {
+  background: var(--id-soft, var(--cc-inset));
+  box-shadow: inset 0 0 0 1px var(--id-ring, transparent);
+}
+.cc-sh-pop-count {
+  flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cc-brand); color: #fff; font-size: .68rem; font-weight: 800;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .18);
+}
 .cc-sh-pop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.cc-sh-pop-top { display: flex; justify-content: space-between; gap: 8px; }
-.cc-sh-pop-top strong { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-sh-pop-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.cc-sh-pop-top strong { min-width: 0; font-size: .88rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-sh-pop-top small, .cc-sh-pop-sub { color: var(--cc-text-faint); font-size: .74rem; flex: none; }
 .cc-sh-pop-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cc-brand-ink); }
 small.cc-sh-pop-sub { color: var(--cc-text-faint); }
@@ -153,7 +207,7 @@ small.cc-sh-pop-sub { color: var(--cc-text-faint); }
   .cc-sh-iconbtn { width: 38px; height: 38px; }
   /* popovers become a near-full-width sheet under the header */
   .cc-sh-pop { position: static; }
-  .cc-sh-pop-panel { position: fixed; left: 8px; right: 8px; top: 66px; width: auto; max-width: none; }
+  .cc-sh-pop-panel { position: fixed; left: 8px; right: 8px; top: 66px; width: auto; max-width: none; max-height: calc(100dvh - 76px); }
   .cc-sh-pop-panel::before { display: none; }
   .cc-guestbar { padding: 10px 16px; }
   .cc-guestbar-nav .cc-guestbar-link:first-child { display: none; }
