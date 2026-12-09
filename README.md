@@ -54,6 +54,27 @@ cp .env.example .env          # edit VITE_API_BASE_URL if needed
 npm run dev
 ```
 
+### Windows (PowerShell)
+
+From the repository root, start the local database and install the backend
+dependencies into the virtual environment before running any backend command:
+
+```powershell
+docker compose up -d postgres
+cd server
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env  # first setup only; edit DATABASE_URL / SECRET_KEY
+alembic upgrade head
+python -m src.seed.seed_runner
+python -m src.seed.demo_seed --reset
+uvicorn src.main:app --reload
+```
+
+If PowerShell prevents virtual-environment activation, run commands with
+`.\venv\Scripts\python.exe` (and `.\venv\Scripts\alembic.exe`) directly.
+
 Open http://localhost:5173. Backend health check: http://localhost:8000/api/v1/health
 
 ## Testing and quality gates

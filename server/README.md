@@ -4,7 +4,7 @@
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt          # add requirements-dev.txt for tests/linting
+python -m pip install -r requirements.txt # add requirements-dev.txt for tests/linting
 cp .env.example .env                     # edit DATABASE_URL / SECRET_KEY etc.
 
 createdb campus_circle                   # or: psql -c "CREATE DATABASE campus_circle;"
@@ -13,6 +13,21 @@ python -m src.seed.seed_runner
 
 uvicorn src.main:app --reload
 ```
+
+On Windows PowerShell, activate and install dependencies with:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env  # first setup only
+alembic upgrade head
+python -m src.seed.seed_runner
+python -m src.seed.demo_seed --reset
+```
+
+Create the environment first if needed with `py -m venv venv`. If activation is
+blocked, use `.\venv\Scripts\python.exe -m pip install -r requirements.txt`
+and run Python commands through `.\venv\Scripts\python.exe`.
 
 Health check: `GET http://127.0.0.1:8000/api/v1/health`
 
