@@ -1,87 +1,129 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useDashboardData } from '../../context/DashboardContext';
-import { getCurrentUser, updateCurrentUser } from '../../services/userService';
-import { getMyDepartments, getMyProfileSummary, uploadProfilePhoto, removeProfilePhoto } from '../../services/profileService';
-import ProfileIdentityCard from '../../components/profile/ProfileIdentityCard';
-import ProfileVerificationSection from '../../components/profile/ProfileVerificationSection';
-import ProfileDetailsForm from '../../components/profile/ProfileDetailsForm';
-import ProfileQuickActions from '../../components/profile/ProfileQuickActions';
-import ProfileActivity from '../../components/profile/ProfileActivity';
+import { useToast } from '../../components/common/Toast';
+import {
+  getDepartments, getProfile, getProfileSummary, removeAvatar, saveProfile, uploadAvatar,
+} from '../../services/profileService';
+import ProfileHero from '../../components/profile/ProfileHero';
+import VerificationBanner from '../../components/profile/VerificationBanner';
+import ProfileDetailsCard from '../../components/profile/ProfileDetailsCard';
+import LatestListingsCard from '../../components/profile/LatestListingsCard';
+import QuickActionsCard from '../../components/profile/QuickActionsCard';
 import ProfileSkeleton from '../../components/profile/ProfileSkeleton';
-import '../../styles/shell-profile.css';
+import '../../styles/profile-page.css';
 
 export default function Profile() {
   const { refreshCurrentUser } = useAuth();
   const { refresh: refreshDashboard } = useDashboardData();
-  const [profile, setProfile] = useState(null);
-  const [departments, setDepartments] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loadError, setLoadError] = useState('');
+  const toast = useToast();
 
-  const loadAll = useCallback(async () => {
-    const [user, depts, sum] = await Promise.all([
-      getCurrentUser(),
-      getMyDepartments().catch(() => []),
-      getMyProfileSummary().catch(() => null),
-    ]);
-    setProfile(user);
-    setDepartments(depts);
-    setSummary(sum);
+  const [profile, setProfile] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const alive = useRef(true);
+
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [nextProfile, nextSummary, nextDepartments] = await Promise.all([
+        getProfile(),
+        getProfileSummary(),
+        getDepartments(),
+      ]);
+      if (!alive.current) return;
+      setProfile(nextProfile);
+      setSummary(nextSummary);
+      setDepartments(nextDepartments);
+    } catch {
+      if (alive.current) setLoadError('We could not load your profile. Check your connection and try again.');
+    } finally {
+      if (alive.current) setLoading(false);
+    }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoadError('');
-    loadAll().catch(() => {
-      if (!cancelled) setLoadError('Unable to load your profile right now.');
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadAll]);
+  useEffect(() => { load(); }, [load]);
 
-  const syncShell = () => {
-    refreshCurrentUser();
-    refreshDashboard().catch(() => {});
+  // Keep the header/sidebar avatar and the dashboard counters in step with any
+  // profile edit, without making the user reload.
+  const syncShell = useCallback(() => {
+    refreshCurrentUser?.();
+    refreshDashboard?.().catch(() => {});
+  }, [refreshCurrentUser, refreshDashboard]);
+
+  const handleSave = async (payload) => {
+    const saved = await saveProfile(payload);
+    setProfile((current) => ({ ...current, ...saved }));
+    // The department can change, so re-read the picker options to keep labels fresh.
+    getDepartments().then((list) => { if (alive.current) setDepartments(list); }).catch(() => {});
+    syncShell();
+    return saved;
   };
 
-  const handleSaveDetails = async (payload) => {
-    const saved = await updateCurrentUser(payload);
-    setProfile(saved);
-    setDepartments(await getMyDepartments().catch(() => departments));
-    syncShell();
-  };
-  const handleUploadPhoto = async (file) => {
-    setProfile(await uploadProfilePhoto(file));
-    syncShell();
-  };
-  const handleRemovePhoto = async () => {
-    setProfile(await removeProfilePhoto());
+  const handleUploadAvatar = async (file, { onProgress } = {}) => {
+    const saved = await uploadAvatar(file, { onProgress });
+    setProfile((current) => ({ ...current, ...saved }));
     syncShell();
   };
 
-  if (loadError) {
+  const handleRemoveAvatar = async () => {
+    const saved = await removeAvatar();
+    setProfile((current) => ({ ...current, ...saved, profile_image_url: saved?.profile_image_url ?? null }));
+    syncShell();
+  };
+
+  if (loading) return <div className="cc-pg-wrap"><ProfileSkeleton /></div>;
+
+  if (loadError || !profile) {
     return (
-      <div className="cc-ui-page">
-        <div className="cc-ui-alert error" role="alert">
-          {loadError} <button type="button" className="cc-ui-btn sm ghost" onClick={() => { setLoadError(''); loadAll().catch(() => setLoadError('Unable to load your profile right now.')); }}>Retry</button>
+      <div className="cc-pg-wrap">
+        <div className="cc-pg-loadfail" role="alert">
+          <h2>Something went wrong</h2>
+          <p>{loadError || 'Your profile is unavailable right now.'}</p>
+          <button type="button" className="cc-ui-btn" onClick={load}>Try again</button>
         </div>
       </div>
     );
   }
-  if (!profile) return <div className="cc-ui-page"><ProfileSkeleton /></div>;
 
   return (
-    <div className="cc-pf">
-      <ProfileIdentityCard profile={profile} summary={summary} onUploadPhoto={handleUploadPhoto} onRemovePhoto={handleRemovePhoto} />
-      <ProfileVerificationSection profile={profile} />
-      <div className="cc-pf-grid">
-        <ProfileDetailsForm profile={profile} departments={departments} onSave={handleSaveDetails} />
-        <div className="cc-pf-side">
-          <ProfileActivity summary={summary} />
-          <ProfileQuickActions />
+    <div className="cc-pg-wrap">
+      {profile.__demo && (
+        <p className="cc-pg-demobanner" role="status">
+          Showing demo data — you are not connected to the campus API right now.
+          <button type="button" onClick={load}>Retry</button>
+        </p>
+      )}
+
+      <ProfileHero
+        profile={profile}
+        summary={summary}
+        onUploadAvatar={handleUploadAvatar}
+        onRemoveAvatar={handleRemoveAvatar}
+        onToast={toast}
+      />
+
+      <VerificationBanner profile={profile} open={verifyOpen} onOpenChange={setVerifyOpen} />
+
+      <div className="cc-pg-grid">
+        <div className="cc-pg-col-main">
+          <ProfileDetailsCard
+            profile={profile}
+            departments={departments}
+            onSave={handleSave}
+            onToast={toast}
+          />
         </div>
+        <aside className="cc-pg-col-side">
+          <LatestListingsCard summary={summary} />
+          <QuickActionsCard />
+        </aside>
       </div>
     </div>
   );
