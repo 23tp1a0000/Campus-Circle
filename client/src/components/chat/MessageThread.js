@@ -6,7 +6,7 @@ import ActionMenu from '../common/ActionMenu';
 import { useToast } from '../common/Toast';
 import ConfirmDialog from '../marketplace/ConfirmDialog';
 import { StatusChip } from '../marketplace/Feedback';
-import { ArrowDownIcon, ArrowLeftIcon, BanIcon, BellOffIcon, CameraIcon, CopyIcon, FlagIcon, ImageIcon, MicIcon, MoreIcon, SendIcon, StopIcon, TrashIcon, UndoIcon } from '../icons';
+import { ArrowDownIcon, ArrowLeftIcon, BanIcon, BellOffIcon, CameraIcon, CopyIcon, FlagIcon, ImageIcon, InfoIcon, MicIcon, MoreIcon, SendIcon, StopIcon, TrashIcon, UndoIcon } from '../icons';
 import api from '../../services/api';
 import { deleteMessage, getConversation, listMessages, markConversationRead, sendMessage, sendMessageAttachment } from '../../services/chatService';
 import { useBadges } from '../../context/BadgeContext';
@@ -81,7 +81,7 @@ function MessageMedia({ message, onImageClick }) {
   return <audio className="cc-msg-audio" controls preload="metadata" src={url}>Audio playback is not supported by your browser.</audio>;
 }
 
-export default function MessageThread({ conversationId, summary, onBack, onRead, onActivity, onToggleMute, onToggleBlock, onDeleteChat }) {
+export default function MessageThread({ conversationId, summary, onBack, onRead, onActivity, onToggleMute, onToggleBlock, onDeleteChat, onToggleInfo, infoOpen }) {
   const { refresh } = useBadges();
   const toast = useToast();
   const navigate = useNavigate();
@@ -484,8 +484,8 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
   if (state.error) {
     const notFound = getStatus(state.error) === 404;
     return (
-      <div className="mk-thread">
-        <div className="mk-thread-head"><button type="button" className="mk-back" onClick={onBack} aria-label="Back to conversations"><ArrowLeftIcon width={18} height={18} aria-hidden="true" /></button></div>
+      <div className="cc-thread">
+        <div className="cc-thread-head"><button type="button" className="cc-thread-back" onClick={onBack} aria-label="Back to conversations"><ArrowLeftIcon width={18} height={18} aria-hidden="true" /></button></div>
         <div className="cc-ui-empty mk-empty">
           <h3>{notFound ? 'Conversation not found' : 'Couldn’t open this chat'}</h3>
           <p>{notFound ? 'It may have been deleted, or you aren’t part of it.' : getErrorMessage(state.error)}</p>
@@ -555,12 +555,34 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
   });
 
   return (
-    <div className="mk-thread">
-      <div className="mk-thread-head">
-        <button type="button" className="mk-back" onClick={onBack} aria-label="Back to conversations"><ArrowLeftIcon width={18} height={18} aria-hidden="true" /></button>
+    <div className="cc-thread">
+      <div className="cc-thread-head">
+        <button type="button" className="cc-thread-back" onClick={onBack} aria-label="Back to conversations">
+          <ArrowLeftIcon width={18} height={18} aria-hidden="true" />
+        </button>
         {other ? (
-          <Link to={`/users/${other.id}`} className="mk-thread-person"><Avatar person={other} /><span><strong>{other.full_name}</strong>{other.is_verified && <small className="mk-vtick"> ✓ Verified</small>}{conv?.is_muted && <small className="mk-vtick"> · Muted</small>}</span></Link>
-        ) : <div className="cc-ui-skeleton" style={{ height: 40, width: 180 }} />}
+          <Link to={`/users/${other.id}`} className="cc-thread-person">
+            <Avatar person={other} size={40} dot />
+            <span className="cc-thread-names">
+              <strong>{other.full_name}</strong>
+              <small>
+                {other.is_verified ? 'Verified student' : 'Student'}
+                {conv?.is_muted && ' · Muted'}
+              </small>
+            </span>
+          </Link>
+        ) : <div className="cc-ui-skeleton" style={{ height: 40, width: 180, borderRadius: 14 }} />}
+        <div className="cc-thread-tools">
+          <button
+            type="button"
+            className={`cc-thread-tool${infoOpen ? ' is-on' : ''}`}
+            onClick={onToggleInfo}
+            aria-pressed={Boolean(infoOpen)}
+            aria-label="Conversation details"
+            title="Conversation details"
+          >
+            <InfoIcon width={17} height={17} aria-hidden="true" />
+          </button>
         {other && (
           <ActionMenu label="Conversation actions" className="cc-thread-menu" items={[
             { key: 'mute', label: conv?.is_muted ? 'Unmute notifications' : 'Mute notifications', icon: <BellOffIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onToggleMute?.(conv) },
@@ -570,15 +592,16 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
             { key: 'del', label: 'Delete chat', danger: true, icon: <TrashIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onDeleteChat?.(conv) },
           ]} />
         )}
+        </div>
       </div>
       {listing && (
-        <Link to={`/listings/${listing.id}`} className="mk-thread-listing">
-          <span className="mk-thread-thumb">{listing.primary_image_url ? <img src={mediaUrl(listing.primary_image_url)} alt="" /> : null}</span>
-          <span className="mk-thread-ltext"><strong>{listing.title}</strong><small>{formatPrice(listing.price)}</small></span>
+        <Link to={`/listings/${listing.id}`} className="cc-thread-listing">
+          <span className="cc-thread-thumb">{listing.primary_image_url ? <img src={mediaUrl(listing.primary_image_url)} alt="" /> : null}</span>
+          <span className="cc-thread-ltext"><strong>{listing.title}</strong><small>{formatPrice(listing.price)}</small></span>
           <StatusChip status={listing.status} />
         </Link>
       )}
-      {listing && listing.status !== 'ACTIVE' && <p className="mk-thread-note" role="status">This item is {listing.status.toLowerCase()}.</p>}
+      {listing && listing.status !== 'ACTIVE' && <p className="cc-thread-note" role="status">This item is {listing.status.toLowerCase()}.</p>}
 
       <div className="cc-msgs-wrap">
         <div className="mk-msgs" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-label="Messages" tabIndex={0}>

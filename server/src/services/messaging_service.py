@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from src.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from src.core.logging import get_logger
+from src.models.college import College
 from src.models.conversation import Conversation
 from src.models.conversation_participant import ConversationParticipant
 from src.models.listing import Listing, ListingStatus
@@ -35,11 +36,13 @@ from src.models.user import User
 from src.models.user_block import UserBlock
 from src.schemas.messaging import (
     BlockedUserOut,
+    ConversationInfoOut,
     ConversationListingBrief,
     ConversationOut,
     LastMessageOut,
     MessageOut,
     PersonBrief,
+    SharedMediaItem,
 )
 from src.services import listing_service
 from src.services.message_attachment_validation import validate_chat_image, validate_voice_note
@@ -790,3 +793,114 @@ def list_blocks(db: Session, user: User) -> list[BlockedUserOut]:
         )
         for u, blocked_at in rows
     ]
+
+
+def conversation_info(
+    db: Session, user: User, conversation_id: uuid.UUID, media_limit: int = 12
+) -> ConversationInfoOut:
+    """Sidebar payload for one chat: the other student, chat stats, shared media.
+
+    Only participants can ask; anything else is a 404, same as the thread itself.
+    Messages the caller deleted for themselves are excluded, so the panel never
+    reveals something that has been removed from their view.
+    """
+    conversation = get_conversation_for(db, user, conversation_id)
+    other_id = next((p.user_id for p in conversation.participants if p.user_id != user.id), None)
+    other = db.get(User, other_id) if other_id is not None else None
+    if other is None:
+        raise NotFoundError("Conversation not found")
+
+    hidden = (
+        select(MessageUserDeletion.message_id)
+        .where(MessageUserDeletion.user_id == user.id)
+        .scalar_subquery()
+    )
+    base = [
+        Message.conversation_id == conversation_id,
+        Message.id.notin_(hidden),
+        Message.deleted_for_everyone_at.is_(None),
+    ]
+
+    totals = db.execute(
+        select(
+            func.count(Message.id),
+            func.min(Message.created_at),
+            func.max(Message.created_at),
+            func.count(Message.id).filter(Message.sender_id == user.id),
+        ).where(*base)
+    ).one()
+
+    media_filter = [
+        *base,
+        Message.attachment_key.isnot(None),
+        Message.message_type != MessageType.TEXT,
+    ]
+    media_rows = (
+        db.execute(
+            select(Message)
+            .where(*media_filter)
+            .order_by(Message.created_at.desc())
+            .limit(media_limit)
+        )
+        .scalars()
+        .all()
+    )
+    media_total = db.execute(select(func.count(Message.id)).where(*media_filter)).scalar_one()
+
+    sold = db.execute(
+        select(func.count(Listing.id)).where(
+            Listing.seller_id == other.id, Listing.status == ListingStatus.SOLD
+        )
+    ).scalar_one()
+    active = db.execute(
+        select(func.count(Listing.id)).where(
+            Listing.seller_id == other.id, Listing.status == ListingStatus.ACTIVE
+        )
+    ).scalar_one()
+
+    college_name = None
+    if other.college_id:
+        college_name = db.execute(
+            select(College.name).where(College.id == other.college_id)
+        ).scalar_one_or_none()
+
+    total, first_at, last_at, mine = totals
+    return ConversationInfoOut(
+        id=conversation.id,
+        other_user=_person(other),
+        college_name=college_name,
+        member_since=other.created_at,
+        active_listings=active,
+        listings_sold=sold,
+        message_count=total,
+        first_message_at=first_at,
+        last_message_at=last_at,
+        my_messages=mine,
+        their_messages=total - mine,
+        shared_media=[
+            SharedMediaItem(
+                id=row.id,
+                message_type=(
+                    row.message_type.value
+                    if hasattr(row.message_type, "value")
+                    else str(row.message_type)
+                ),
+                media_url=f"/api/v1/conversations/{conversation_id}/messages/{row.id}/media",
+                created_at=row.created_at,
+                sender_id=row.sender_id,
+            )
+            for row in media_rows
+        ],
+        shared_media_total=media_total,
+        is_muted=bool(
+            db.execute(
+                select(ConversationParticipant.is_muted).where(
+                    ConversationParticipant.conversation_id == conversation_id,
+                    ConversationParticipant.user_id == user.id,
+                )
+            ).scalar_one_or_none()
+            or False
+        ),
+        is_blocked_by_me=_blocked(db, user.id, other.id),
+        blocked_me=_blocked(db, other.id, user.id),
+    )

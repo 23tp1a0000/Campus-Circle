@@ -12,8 +12,22 @@
 
 .pdp-page { max-width: 1240px; margin: 0 auto; padding: 2px 0 64px; }
 
-/* ---------- breadcrumbs ---------- */
-.pdp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 16px; font-size: .82rem; color: var(--cc-text-faint); }
+/* ---------- back + breadcrumbs ---------- */
+.pdp-crumbbar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; min-width: 0; }
+
+.pdp-back {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 7px 14px 7px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--cc-border); background: var(--cc-surface);
+  color: var(--cc-text); font: inherit; font-size: .8rem; font-weight: 700;
+  transition: transform .16s var(--cc-ease-out), border-color .18s, background-color .18s, box-shadow .18s;
+}
+.pdp-back svg { transition: transform .18s var(--cc-ease-out); }
+.pdp-back:hover { border-color: var(--cc-brand); background: var(--cc-brand-tint); color: var(--cc-brand-ink); box-shadow: 0 6px 16px -10px rgba(74, 105, 238, .8); }
+.pdp-back:hover svg { transform: translateX(-2px); }
+.pdp-back:active { transform: scale(.97); }
+
+.pdp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; font-size: .82rem; color: var(--cc-text-faint); }
 .pdp-crumbs a { color: var(--cc-text-muted); text-decoration: none; }
 .pdp-crumbs a:hover { color: var(--cc-brand-ink); }
 .pdp-crumbs [aria-current] { color: var(--cc-text); font-weight: 600; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -26,17 +40,35 @@
 .pdp-inline-btn { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 /* ---------- grid ---------- */
-.pdp-main { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(340px, .88fr); grid-template-areas: 'left right' 'detail detail'; gap: 26px; align-items: start; }
-.pdp-left { grid-area: left; min-width: 0; }
-.pdp-right { grid-area: right; min-width: 0; position: sticky; top: 4px; }
-.pdp-detail-row { grid-area: detail; display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(340px, .88fr); gap: 26px; min-width: 0; }
-.pdp-detail-main, .pdp-detail-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Two columns, with the gallery/story/seller spread across BOTH of them.
+   Slots exist so the buying column can own the sticky buy box alone: a sticky
+   element never reflows its siblings, so if the seller card sat below the buy
+   box in the same column the two would always collide on scroll. Placing the
+   seller in the left column keeps it out of the sticky element's way entirely.
+   Below 1040px the grid becomes one column and sticky is switched off. */
+.pdp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(340px, .88fr);
+  grid-template-areas:
+    'gallery buy'
+    'story   buy'
+    'story   seller';
+  grid-template-rows: auto auto 1fr;
+  gap: 16px 26px;
+  align-items: start;
+}
+.slot-gallery { grid-area: gallery; min-width: 0; align-self: start; }
+.slot-buy { grid-area: buy; min-width: 0; align-self: start; }
+.slot-story { grid-area: story; min-width: 0; align-self: start; }
+.slot-seller { grid-area: seller; min-width: 0; align-self: start; display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+.pdp-sticky { position: sticky; top: 4px; z-index: 1; }
 
 /* staggered entrance */
-.pdp-left, .pdp-right, .pdp-detail-row, .pdp-related { animation: pdp-rise .5s var(--cc-ease-out) both; }
-.pdp-right { animation-delay: .07s; }
-.pdp-detail-row { animation-delay: .12s; }
-.pdp-related { animation-delay: .16s; }
+.slot-gallery, .slot-buy, .slot-story, .slot-seller, .pdp-related { animation: pdp-rise .5s var(--cc-ease-out) both; }
+.slot-buy { animation-delay: .07s; }
+.slot-story { animation-delay: .1s; }
+.slot-seller { animation-delay: .14s; }
+.pdp-related { animation-delay: .18s; }
 @keyframes pdp-rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -191,9 +223,13 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 1040px) {
-  .pdp-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'left' 'right' 'detail'; gap: 20px; }
-  .pdp-right { position: static; }
-  .pdp-detail-row { grid-template-columns: minmax(0, 1fr); }
+  .pdp-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'gallery' 'buy' 'story' 'seller';
+    gap: 16px;
+  }
+  .pdp-sticky { position: static; }
+  .slot-seller { margin-top: 0; }
 }
 
 @media (max-width: 620px) {
@@ -201,6 +237,7 @@
   .pdp-stage { border-radius: 18px; aspect-ratio: 1; }
   .pdp-buy, .pdp-card { padding: 15px; border-radius: 17px; }
   .pdp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pdp-crumbbar { gap: 10px; }
   .pdp-thumb { width: 60px; height: 60px; border-radius: 11px; }
   .pdp-nav { width: 34px; height: 34px; }
   .pdp-zoom-hint { display: none; }
@@ -210,9 +247,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pdp-left, .pdp-right, .pdp-detail-row, .pdp-related,
+  .slot-gallery, .slot-buy, .slot-story, .slot-seller, .pdp-related,
   .pdp-shot, .pdp-lb, .pdp-lb > img { animation: none !important; }
   .pdp-shot.is-zoomed { transform: none; }
-  .pdp-btn:hover:not(:disabled), .pdp-thumb:hover, .pdp-nav:hover { transform: none; }
+  .pdp-btn:hover:not(:disabled), .pdp-thumb:hover, .pdp-nav:hover,
+  .pdp-back:hover, .pdp-back:active { transform: none; }
+  .pdp-back:hover svg { transform: none; }
   .pdp-nav:hover { transform: translateY(-50%); }
 }

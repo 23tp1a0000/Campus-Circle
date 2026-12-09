@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import ConversationList from '../../components/chat/ConversationList';
 import MessageThread from '../../components/chat/MessageThread';
+import ChatInfoPanel from '../../components/chat/ChatInfoPanel';
 import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { LoginPrompt } from '../../components/marketplace/Feedback';
 import { useToast } from '../../components/common/Toast';
@@ -13,7 +14,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useBadges } from '../../context/BadgeContext';
 import { getErrorMessage } from '../../utils/apiError';
 import { sortConversations } from '../../utils/chat';
-import '../../components/marketplace/marketplace.css';
 import '../../components/chat/chat.css';
 
 const LIST_POLL_MS = 8000;
@@ -28,6 +28,7 @@ export default function Chat() {
   const [state, setState] = useState({ loading: true, error: null });
   const [confirm, setConfirm] = useState(null); // { kind: 'delete' | 'block', conv }
   const [busy, setBusy] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const alive = useRef(true);
   useDocumentTitle('Messages');
 
@@ -52,6 +53,7 @@ export default function Chat() {
   const onRead = useCallback((id) => setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c))), []);
   const onActivity = useCallback(() => load(true), [load]);
   const goBack = useCallback(() => navigate('/messages'), [navigate]);
+  useEffect(() => { setShowInfo(false); }, [conversationId]);
   const patch = (id, p) => setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, ...p } : c)));
 
   // ---- actions (optimistic, with rollback + toast) ----
@@ -111,28 +113,42 @@ export default function Chat() {
   const summary = convs.find((c) => c.id === conversationId);
 
   return (
-    <div className="cc-ui-page mk-page mk-chatpage">
-      <div className={`mk-chat cc-ui-card${conversationId ? ' has-thread' : ''}`}>
-        <aside className="mk-chat-list" aria-label="Conversation list">
+    <div className="cc-ui-page cc-chatpage">
+      <div className={`cc-chat${conversationId ? ' has-thread' : ''}${showInfo ? ' has-info' : ''}`}>
+        <aside className="cc-chat-list" aria-label="Conversation list">
           <ConversationList
             conversations={convs} activeId={conversationId} loading={state.loading} error={state.error} onRetry={() => load()}
             myId={currentUser?.id} onDelete={(c) => setConfirm({ kind: 'delete', conv: c })} onToggleMute={toggleMute}
           />
         </aside>
-        <section className="mk-chat-pane" aria-label="Conversation">
+        <section className="cc-chat-pane" aria-label="Conversation">
           {conversationId ? (
             <MessageThread
               key={conversationId} conversationId={conversationId} summary={summary}
               onBack={goBack} onRead={onRead} onActivity={onActivity}
               onToggleMute={toggleMute} onToggleBlock={toggleBlock} onDeleteChat={(c) => setConfirm({ kind: 'delete', conv: c })}
+              onToggleInfo={() => setShowInfo((v) => !v)} infoOpen={showInfo}
             />
           ) : (
-            <div className="cc-ui-empty mk-empty mk-chat-placeholder">
+            <div className="cc-chat-placeholder">
+              <span className="cc-chat-placeholder-art" aria-hidden="true" />
               <h3>Your messages</h3>
-              <p>Select a conversation to read and reply.</p>
+              <p>Pick a conversation on the left to read and reply.</p>
+              <Link className="cc-ui-btn" to="/marketplace">Browse marketplace</Link>
             </div>
           )}
         </section>
+
+        {conversationId && showInfo && summary && (
+          <ChatInfoPanel
+            conversationId={conversationId}
+            summary={summary}
+            onClose={() => setShowInfo(false)}
+            onToggleMute={toggleMute}
+            onToggleBlock={toggleBlock}
+            onDeleteChat={(c) => setConfirm({ kind: 'delete', conv: c })}
+          />
+        )}
       </div>
       <ConfirmDialog
         open={Boolean(confirm)} danger busy={busy}

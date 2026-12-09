@@ -866,3 +866,91 @@ def test_unread_counts_exclude_cleared_and_unsent(client, seller_token, buyer_to
     client.post(f"{API}/conversations/{chat}/read", headers=auth_header(seller_token))
     mine = msgs(client, buyer_token, chat)
     assert mine[-1]["is_seen"] is True
+
+
+def test_conversation_info_reports_participants_stats_and_media(
+    client, seller_token, buyer_token, listing, outsider
+):
+    cid = open_chat(client, buyer_token, listing["id"]).json()["id"]
+    client.post(
+        f"{API}/conversations/{cid}/messages",
+        json={"text": "Is this still available?"},
+        headers=auth_header(buyer_token),
+    )
+    client.post(
+        f"{API}/conversations/{cid}/messages",
+        json={"text": "Yes, come by the library."},
+        headers=auth_header(seller_token),
+    )
+    photo = client.post(
+        f"{API}/conversations/{cid}/messages/attachments",
+        params={"kind": "image"},
+        files={"file": ("photo.png", make_image_bytes(), "image/png")},
+        headers=auth_header(seller_token),
+    )
+    assert photo.status_code == 201, photo.text
+
+    info = client.get(f"{API}/conversations/{cid}/info", headers=auth_header(buyer_token))
+    assert info.status_code == 200
+    body = info.json()
+
+    # the other participant, seen from the buyer's side
+    assert body["other_user"]["id"] == listing["seller"]["id"]
+
+    # stats are counted from this caller's perspective
+    assert body["message_count"] == 3
+    assert body["my_messages"] == 1
+    assert body["their_messages"] == 2
+    assert body["first_message_at"] and body["last_message_at"]
+
+    # the attachment is listed and points at the private media route
+    assert body["shared_media_total"] == 1
+    assert body["shared_media"][0]["message_type"] == "IMAGE"
+    assert body["shared_media"][0]["media_url"].endswith("/media")
+    assert body["is_muted"] is False and body["is_blocked_by_me"] is False
+
+    # the seller sees the mirror image of the same stats
+    seller_view = client.get(
+        f"{API}/conversations/{cid}/info", headers=auth_header(seller_token)
+    ).json()
+    assert seller_view["my_messages"] == 2 and seller_view["their_messages"] == 1
+
+
+def test_conversation_info_is_participant_only(client, buyer_token, listing, outsider):
+    cid = open_chat(client, buyer_token, listing["id"]).json()["id"]
+    other_token = _login(client, outsider.phone)
+    assert (
+        client.get(f"{API}/conversations/{cid}/info", headers=auth_header(other_token)).status_code
+        == 404
+    )
+    assert client.get(f"{API}/conversations/{cid}/info").status_code == 401
+
+
+def test_conversation_info_excludes_messages_deleted_for_me(
+    client, seller_token, buyer_token, listing
+):
+    cid = open_chat(client, buyer_token, listing["id"]).json()["id"]
+    for text in ("one", "two"):
+        client.post(
+            f"{API}/conversations/{cid}/messages",
+            json={"text": text},
+            headers=auth_header(buyer_token),
+        )
+    first = client.get(
+        f"{API}/conversations/{cid}/messages", headers=auth_header(buyer_token)
+    ).json()[0]
+    assert (
+        client.delete(
+            f"{API}/conversations/{cid}/messages/{first['id']}",
+            params={"scope": "me"},
+            headers=auth_header(buyer_token),
+        ).status_code
+        == 204
+    )
+    body = client.get(f"{API}/conversations/{cid}/info", headers=auth_header(buyer_token)).json()
+    # the deleted message is gone from my view but still counted for the seller
+    assert body["message_count"] == 1
+    seller_view = client.get(
+        f"{API}/conversations/{cid}/info", headers=auth_header(seller_token)
+    ).json()
+    assert seller_view["message_count"] == 2

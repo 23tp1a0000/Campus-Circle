@@ -6,7 +6,7 @@ import { SellerCard, DetailCard } from './DetailCards';
 import ListingCard from '../../components/dashboard/ListingCard';
 import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { EmptyState, ErrorState, LoginPrompt, isNotFound, isUnauthorized } from '../../components/marketplace/Feedback';
-import { ArrowRightIcon } from '../../components/icons';
+import { ArrowRightIcon, ArrowLeftIcon } from '../../components/icons';
 import useLoad from '../../components/marketplace/useLoad';
 import { deleteListing, getListing, getRelatedListings, updateListing } from '../../services/listingService';
 import { startConversation } from '../../services/chatService';
@@ -22,6 +22,21 @@ export default function ListingDetails() {
   const { isAuthenticated } = useAuth();
   const { pathname, search, state: navState } = useLocation();
   const navigate = useNavigate();
+
+  // Prefer real history so "Back" returns to the exact filtered view the user
+  // came from; fall back to this listing's category, then the marketplace, so
+  // the button always goes somewhere sensible on a direct visit.
+  const goBack = () => {
+    if (navState?.from) { navigate(navState.from); return; }
+    // Only trust history when the visitor demonstrably arrived from a page in
+    // this app. `history.length > 1` is true almost always, so on a direct
+    // visit (bookmark, shared link, typed URL) it would walk out of the app.
+    const ref = document.referrer;
+    let sameOrigin = false;
+    try { sameOrigin = Boolean(ref) && new URL(ref).origin === window.location.origin; } catch { sameOrigin = false; }
+    if (sameOrigin && window.history.length > 1) { navigate(-1); return; }
+    navigate(l?.category_id ? `/marketplace?category=${l.category_id}` : '/marketplace');
+  };
   const { data: l, error, loading, reload, setData } = useLoad(() => (isAuthenticated ? getListing(id) : Promise.resolve(null)), [id, isAuthenticated]);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({ type: '', text: '' });
@@ -112,17 +127,24 @@ export default function ListingDetails() {
 
   return (
     <div className="cc-ui-page pdp-page">
-      <nav className="pdp-crumbs" aria-label="Breadcrumb">
-        <Link to="/marketplace">Marketplace</Link>
-        <span aria-hidden="true">/</span>
-        {l.category_name && (
-          <>
-            <Link to={`/marketplace?category=${l.category_id}`}>{l.category_name}</Link>
-            <span aria-hidden="true">/</span>
-          </>
-        )}
-        <span aria-current="page">{l.title}</span>
-      </nav>
+      <div className="pdp-crumbbar">
+        <button type="button" className="pdp-back" onClick={goBack}>
+          <ArrowLeftIcon width={15} height={15} aria-hidden="true" />
+          <span>Back</span>
+        </button>
+
+        <nav className="pdp-crumbs" aria-label="Breadcrumb">
+          <Link to="/marketplace">Marketplace</Link>
+          <span aria-hidden="true">/</span>
+          {l.category_name && (
+            <>
+              <Link to={`/marketplace?category=${l.category_id}`}>{l.category_name}</Link>
+              <span aria-hidden="true">/</span>
+            </>
+          )}
+          <span aria-current="page">{l.title}</span>
+        </nav>
+      </div>
 
       <div aria-live="polite">
         {navState?.justCreated && (
@@ -146,33 +168,34 @@ export default function ListingDetails() {
       )}
 
       <div className="pdp-main">
-        <div className="pdp-left">
-          <PdpGallery images={l.media} alt={l.title} status={l.status} />
-        </div>
-
-        <div className="pdp-right">
-          <BuyBox
-            listing={l}
-            busy={busy}
-            msg={msg}
-            onMessage={message}
-            onToggleFav={toggleFav}
-            onSetStatus={setStatus}
-            onDelete={() => { setDeleteError(''); setConfirmDelete(true); }}
-          />
-        </div>
-
-        <div className="pdp-detail-row">
-          <div className="pdp-detail-main">
+        <div className="pdp-col pdp-col-main">
+          <div className="pdp-slot slot-gallery">
+            <PdpGallery images={l.media} alt={l.title} status={l.status} />
+          </div>
+          <div className="pdp-slot slot-story">
             <DetailCard listing={l} />
           </div>
-          <div className="pdp-detail-side">
+          <div className="pdp-slot slot-seller">
             <SellerCard seller={l.seller} trust={l.trust} />
             {!l.is_owner && (
               <Link className="pdp-report" to={`/listings/${l.id}/report`}>
                 Report this listing
               </Link>
             )}
+          </div>
+        </div>
+
+        <div className="pdp-col pdp-col-side">
+          <div className="pdp-slot slot-buy pdp-sticky">
+            <BuyBox
+              listing={l}
+              busy={busy}
+              msg={msg}
+              onMessage={message}
+              onToggleFav={toggleFav}
+              onSetStatus={setStatus}
+              onDelete={() => { setDeleteError(''); setConfirmDelete(true); }}
+            />
           </div>
         </div>
       </div>

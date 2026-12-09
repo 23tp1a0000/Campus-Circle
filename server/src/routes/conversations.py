@@ -9,6 +9,7 @@ from src.core.exceptions import NotFoundError, ValidationAppError
 from src.core.rate_limit import chat_manage_limiter, message_delete_limiter, message_limiter
 from src.schemas.messaging import (
     ConversationCreateRequest,
+    ConversationInfoOut,
     ConversationOut,
     MessageCreateRequest,
     MessageOut,
@@ -51,6 +52,16 @@ def read_conversation(
     conversation_id: uuid.UUID, db: DbSession, user: CurrentUser
 ) -> ConversationOut:
     return messaging_service.one_conversation(db, user, conversation_id)
+
+
+@router.get("/{conversation_id}/info", response_model=ConversationInfoOut)
+def read_conversation_info(
+    conversation_id: uuid.UUID,
+    db: DbSession,
+    user: CurrentUser,
+    media_limit: int = Query(12, ge=1, le=48),
+) -> ConversationInfoOut:
+    return messaging_service.conversation_info(db, user, conversation_id, media_limit)
 
 
 @router.delete(
