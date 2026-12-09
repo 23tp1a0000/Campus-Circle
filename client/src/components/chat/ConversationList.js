@@ -162,7 +162,7 @@ export default function ConversationList({
                     className="cc-conv-hit"
                     aria-current={c.id === activeId ? 'page' : undefined}
                   >
-                    <Avatar person={c.other_user} size={46} dot />
+                    <Avatar person={c.other_user} size={38} dot />
                     <span className="cc-conv-body">
                       <span className="cc-conv-row1">
                         <strong>{c.other_user.full_name}</strong>

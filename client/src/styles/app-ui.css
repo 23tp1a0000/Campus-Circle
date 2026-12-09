@@ -47,8 +47,14 @@
   --cc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ---- page frame ---- */
-.cc-ui-page { max-width: 1180px; margin: 0 auto; padding: 4px 0 56px; animation: cc-fade-up .3s var(--cc-ease-out) both; }
+/* ---- page frame ----
+   The frame is generous by default: a shelf of listings reads badly squeezed
+   into a narrow column, and on a wide monitor the gutters were the widest
+   thing on screen. `.cc-ui-page-narrow` is for prose-shaped screens (settings,
+   sell form) where a long measure hurts readability. */
+.cc-ui-page { max-width: 1440px; margin: 0 auto; padding: 4px 0 56px; animation: cc-fade-up .3s var(--cc-ease-out) both; }
+.cc-ui-page-narrow { max-width: 1180px; }
+@media (min-width: 1800px) { .cc-ui-page { max-width: 1680px; } }
 .cc-ui-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 4px 0 24px; }
 .cc-ui-head h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.05rem); letter-spacing: -.02em; line-height: 1.15; }
 .cc-ui-head p { margin: 6px 0 0; color: var(--cc-text-muted); max-width: 62ch; }
@@ -62,7 +68,10 @@
 .cc-ui-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .cc-ui-card-head h2 { margin: 0; font-size: 1.08rem; letter-spacing: -.01em; }
 .cc-ui-card-head p { margin: 3px 0 0; font-size: .85rem; color: var(--cc-text-muted); }
-.cc-ui-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+/* Cards are deliberately compact — 210px min keeps four to six per row on a
+   laptop, so a page of listings is scannable instead of a slideshow. */
+.cc-ui-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+@media (min-width: 1420px) { .cc-ui-grid { grid-template-columns: repeat(auto-fill, minmax(222px, 1fr)); } }
 
 /* ---- buttons ---- */
 .cc-ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; font-weight: 700; font-size: .92rem; cursor: pointer; color: #fff; background: var(--cc-grad); box-shadow: 0 6px 18px rgba(91, 61, 245, .24); transition: transform .2s var(--cc-ease-out), box-shadow .2s, filter .2s, background-color .2s; text-decoration: none; line-height: 1.2; }
