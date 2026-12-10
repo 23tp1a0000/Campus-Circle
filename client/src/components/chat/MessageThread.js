@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Avatar } from './ConversationList';
-import ActionMenu from '../common/ActionMenu';
+import ReportProblemModal from './ReportProblemModal';
+import './conversationActions.css';
 import { useToast } from '../common/Toast';
 import ConfirmDialog from '../marketplace/ConfirmDialog';
 import { StatusChip } from '../marketplace/Feedback';
-import { ArrowDownIcon, ArrowLeftIcon, BanIcon, BellOffIcon, CameraIcon, CopyIcon, FlagIcon, ImageIcon, InfoIcon, MicIcon, MoreIcon, SendIcon, StopIcon, TrashIcon, UndoIcon } from '../icons';
+import { ArrowDownIcon, ArrowLeftIcon, BanIcon, BellOffIcon, CameraIcon, CopyIcon, FlagIcon, ImageIcon, InfoIcon, MicIcon, MoreIcon, SendIcon, StopIcon, TrashIcon, UndoIcon, UserIcon } from '../icons';
 import api from '../../services/api';
 import { deleteMessage, getConversation, listMessages, markConversationRead, sendMessage, sendMessageAttachment } from '../../services/chatService';
 import { useBadges } from '../../context/BadgeContext';
@@ -108,7 +109,6 @@ function MessageMedia({ message, onImageClick, onLoaded }) {
 export default function MessageThread({ conversationId, summary, onBack, onRead, onActivity, onToggleMute, onToggleBlock, onDeleteChat, onToggleInfo, infoOpen }) {
   const { refresh } = useBadges();
   const toast = useToast();
-  const navigate = useNavigate();
   const [conv, setConv] = useState(summary || null);
   const [messages, setMessages] = useState([]);
   const [state, setState] = useState({ loading: true, error: null });
@@ -116,6 +116,11 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
   const [pollError, setPollError] = useState(false);
   const [menuFor, setMenuFor] = useState(null);
   const [menuPosition, setMenuPosition] = useState(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const actionsWrapRef = useRef(null);
+  const actionsTriggerRef = useRef(null);
+  const actionsMenuRef = useRef(null);
   const [photoUrl, setPhotoUrl] = useState('');
   const [cameraStream, setCameraStream] = useState(null);
   const [confirm, setConfirm] = useState(null); // { kind: 'unsend' | 'me', message }
@@ -236,6 +241,39 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
     });
   }, []);
   const jump = () => { const el = scroller.current; el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); };
+
+  // The conversation actions popover stays anchored to the header trigger.
+  useEffect(() => {
+    if (!actionsOpen) return undefined;
+    const onDown = (event) => {
+      if (!actionsWrapRef.current?.contains(event.target)) setActionsOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setActionsOpen(false);
+        actionsTriggerRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [...(actionsMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || [])];
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === 'ArrowDown'
+        ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+      items[next].focus();
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    actionsMenuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [actionsOpen]);
 
   // Close the bubble menu on outside click / Esc.
   useEffect(() => {
@@ -623,13 +661,46 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
             <InfoIcon width={17} height={17} aria-hidden="true" />
           </button>
         {other && (
-          <ActionMenu label="Conversation actions" className="cc-thread-menu" items={[
-            { key: 'mute', label: conv?.is_muted ? 'Unmute notifications' : 'Mute notifications', icon: <BellOffIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onToggleMute?.(conv) },
-            { key: 'block', label: blockedByMe ? `Unblock ${other.full_name.split(' ')[0]}` : `Block ${other.full_name.split(' ')[0]}`, icon: <BanIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onToggleBlock?.(conv) },
-            { key: 'report', label: 'Report user', icon: <FlagIcon width={16} height={16} aria-hidden="true" />, onSelect: () => navigate(`/listings/user/report?user=${other.id}`) },
-            { key: 'd1', divider: true },
-            { key: 'del', label: 'Delete chat', danger: true, icon: <TrashIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onDeleteChat?.(conv) },
-          ]} />
+          <div className="relative inline-block cc-thread-actions" ref={actionsWrapRef}>
+            <button
+              ref={actionsTriggerRef}
+              type="button"
+              className="cc-thread-tool cc-thread-actions-trigger"
+              aria-label="Conversation actions"
+              aria-haspopup="menu"
+              aria-expanded={actionsOpen}
+              aria-controls={actionsOpen ? 'cc-thread-actions-menu' : undefined}
+              onClick={(event) => { event.preventDefault(); setActionsOpen((isOpen) => !isOpen); }}
+            >
+              <MoreIcon width={18} height={18} aria-hidden="true" />
+            </button>
+            {actionsOpen && (
+              <div
+                ref={actionsMenuRef}
+                id="cc-thread-actions-menu"
+                className="absolute right-0 top-full mt-2 z-40 w-48 cc-thread-actions-popover"
+                role="menu"
+                aria-label="Conversation actions"
+              >
+                <Link role="menuitem" to={`/users/${other.id}`} className="cc-thread-actions-item" onClick={() => setActionsOpen(false)}>
+                  <UserIcon width={16} height={16} aria-hidden="true" /> View Profile
+                </Link>
+                <button type="button" role="menuitem" className="cc-thread-actions-item" onClick={() => { setActionsOpen(false); onToggleMute?.(conv); }}>
+                  <BellOffIcon width={16} height={16} aria-hidden="true" /> {conv?.is_muted ? 'Unmute Notifications' : 'Mute Notifications'}
+                </button>
+                <hr className="cc-thread-actions-divider" />
+                <button type="button" role="menuitem" className="cc-thread-actions-item is-danger" onClick={() => { setActionsOpen(false); setReportOpen(true); }}>
+                  <FlagIcon width={16} height={16} aria-hidden="true" /> Report a Problem
+                </button>
+                <button type="button" role="menuitem" className="cc-thread-actions-item is-danger" onClick={() => { setActionsOpen(false); onToggleBlock?.(conv); }}>
+                  <BanIcon width={16} height={16} aria-hidden="true" /> {blockedByMe ? `Unblock ${other.full_name.split(' ')[0]}` : `Block ${other.full_name.split(' ')[0]}`}
+                </button>
+                <button type="button" role="menuitem" className="cc-thread-actions-item is-danger" onClick={() => { setActionsOpen(false); onDeleteChat?.(conv); }}>
+                  <TrashIcon width={16} height={16} aria-hidden="true" /> Delete Chat
+                </button>
+              </div>
+            )}
+          </div>
         )}
         </div>
       </div>
@@ -746,6 +817,15 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
         </div>,
         document.body,
       )}
+
+      <ReportProblemModal
+        open={reportOpen}
+        user={other}
+        onClose={() => {
+          setReportOpen(false);
+          requestAnimationFrame(() => actionsTriggerRef.current?.focus({ preventScroll: true }));
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(confirm)} danger busy={confirmBusy}
