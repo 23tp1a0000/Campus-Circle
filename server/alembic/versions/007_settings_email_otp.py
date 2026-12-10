@@ -1,7 +1,7 @@
 """Allow hashed one-time codes to address college email values.
 
 Revision ID: 3e0b7f16a942
-Revises: 82c4f6a19d30
+Revises: 6b2fc018d453
 Create Date: 2026-12-09
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "3e0b7f16a942"
-down_revision: Union[str, None] = "82c4f6a19d30"
+down_revision: Union[str, None] = "6b2fc018d453"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
