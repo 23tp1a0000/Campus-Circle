@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { EditIcon, LockIcon, CheckIcon } from '../icons';
+import Select from '../common/Select';
 import { getErrorMessage, getFieldErrors } from '../../utils/apiError';
 
 const BIO_MAX = 160;
@@ -228,25 +229,29 @@ export default function ProfileDetailsCard({ profile, departments, onSave, onToa
 
             <label className="cc-pg-field" htmlFor={`${uid}-department_id`}>
               <span className="cc-pg-label">Department</span>
-              <select
+              <Select
                 {...aria('department_id')}
-                className="cc-ui-select"
+                triggerClassName="cc-ui-select"
                 value={form.department_id}
+                options={[
+                  { value: '', label: departments.length === 0 ? 'Not available' : 'Select a department' },
+                  ...departments.map((department) => ({ value: department.id, label: department.name })),
+                ]}
                 onChange={change}
                 disabled={departments.length === 0}
-              >
-                <option value="">{departments.length === 0 ? 'Not available' : 'Select a department'}</option>
-                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              />
               {fieldError('department_id')}
             </label>
 
             <label className="cc-pg-field" htmlFor={`${uid}-year_of_study`}>
               <span className="cc-pg-label">Year of study</span>
-              <select {...aria('year_of_study')} className="cc-ui-select" value={form.year_of_study} onChange={change}>
-                <option value="">Select year</option>
-                {YEARS.map((y) => <option key={y} value={y}>Year {y}</option>)}
-              </select>
+              <Select
+                {...aria('year_of_study')}
+                triggerClassName="cc-ui-select"
+                value={form.year_of_study}
+                options={[{ value: '', label: 'Select year' }, ...YEARS.map((year) => ({ value: year, label: `Year ${year}` }))]}
+                onChange={change}
+              />
               {fieldError('year_of_study')}
             </label>
           </div>

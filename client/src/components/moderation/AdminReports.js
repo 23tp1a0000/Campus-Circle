@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Select from '../common/Select';
 import { adminListReports, adminUpdateReport, downloadReportEvidence } from '../../services/reportService';
 import { EmptyState, ErrorState, LoadMore } from '../marketplace/Feedback';
 import { REPORT_STATUS_LABELS, REPORT_STATUS_TONE } from '../marketplace/constants';
@@ -89,9 +90,14 @@ export default function AdminReports() {
                       <td><span className={`cc-ui-chip ${REPORT_STATUS_TONE[r.status]}`}>{REPORT_STATUS_LABELS[r.status]}</span></td>
                       <td>
                         <label className="mk-sr" htmlFor={`st-${r.id}`}>Change status for report {reasonLabel(r.reason)}</label>
-                        <select id={`st-${r.id}`} className="cc-ui-select" value={r.status} disabled={busyId === r.id} onChange={(e) => update(r, e.target.value)}>
-                          {FILTERS.filter(Boolean).map((s) => <option key={s} value={s}>{REPORT_STATUS_LABELS[s]}</option>)}
-                        </select>
+                        <Select
+                          id={`st-${r.id}`}
+                          triggerClassName="cc-ui-select"
+                          value={r.status}
+                          options={FILTERS.filter(Boolean).map((status) => ({ value: status, label: REPORT_STATUS_LABELS[status] }))}
+                          disabled={busyId === r.id}
+                          onChange={(event) => update(r, event.target.value)}
+                        />
                         {r.listing_id && r.listing_status && r.listing_status !== 'REMOVED' && (
                           <button type="button" className="cc-ui-btn danger sm" disabled={busyId === r.id} onClick={() => setRemoving(r)}>Remove listing</button>
                         )}

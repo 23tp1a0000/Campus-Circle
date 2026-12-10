@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ListingCard from '../../components/dashboard/ListingCard';
+import Select from '../../components/common/Select';
 import { EmptyState, ErrorState, GridSkeleton, LoginPrompt, isUnauthorized } from '../../components/marketplace/Feedback';
 import useLoad from '../../components/marketplace/useLoad';
 import { useToast } from '../../components/common/Toast';
@@ -53,9 +54,14 @@ export default function Favorites() {
           <div className="mk-row">
             <span className="cc-ui-chip" aria-live="polite">{items.length} saved</span>
             <label htmlFor="fav-sort" className="mk-sr">Sort saved items</label>
-            <select id="fav-sort" className="cc-ui-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-              {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <Select
+              id="fav-sort"
+              triggerClassName="cc-ui-select"
+              wrapperClassName="cc-select-inline"
+              value={sort}
+              options={SORTS.map(([value, label]) => ({ value, label }))}
+              onChange={(event) => setSort(event.target.value)}
+            />
           </div>
         )}
       </header>
