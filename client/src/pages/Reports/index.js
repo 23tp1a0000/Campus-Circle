@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SmartBackButton from '../../components/common/SmartBackButton';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ReportForm from '../../components/moderation/ReportForm';
 import MyReports from '../../components/moderation/MyReports';
@@ -43,6 +44,13 @@ export default function Reports() {
     <div className={`cc-ui-page mk-page${currentUser?.is_admin ? '' : ' mk-narrow'}`}>
       <header className="cc-ui-head">
         <div>
+          {hasTarget && (
+            <SmartBackButton
+              fallback={listingId ? `/listings/${listingId}` : `/users/${userId}`}
+              label="Back"
+              ariaLabel={listingId ? 'Back to listing' : 'Back to student profile'}
+            />
+          )}
           <span className="cc-ui-eyebrow">Trust &amp; safety</span>
           <h1>{hasTarget ? 'Report a problem' : 'Reports'}</h1>
           <p>{hasTarget ? 'Tell us what’s wrong. Reports are reviewed by campus moderators.' : 'Track the reports you’ve filed. To report a listing, open it and choose “Report this listing”.'}</p>

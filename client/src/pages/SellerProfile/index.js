@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ListingCard from '../../components/dashboard/ListingCard';
+import SmartBackButton from '../../components/common/SmartBackButton';
 import StudentReportModal from '../../components/profile/StudentReportModal';
 import { EmptyState, ErrorState, GridSkeleton, LoginPrompt, isNotFound, isUnauthorized } from '../../components/marketplace/Feedback';
 import useLoad from '../../components/marketplace/useLoad';
@@ -40,10 +41,11 @@ export default function SellerProfile() {
   const [reportOpen, setReportOpen] = useState(false);
 
   if (!isAuthenticated) return <div className="cc-ui-page mk-narrow"><LoginPrompt title="Log in to view student profiles" /></div>;
-  if (loading) return <div className="cc-ui-page"><div className="cc-ui-skeleton" style={{ height: 200, marginBottom: 20 }} role="status" aria-label="Loading profile" /><GridSkeleton count={4} /></div>;
+  if (loading) return <div className="cc-ui-page"><SmartBackButton fallback="/marketplace" label="Back" ariaLabel="Go back" /><div className="cc-ui-skeleton" style={{ height: 200, marginBottom: 20 }} role="status" aria-label="Loading profile" /><GridSkeleton count={4} /></div>;
   if (error) {
     return (
       <div className="cc-ui-page mk-narrow">
+        {!isNotFound(error) && !isUnauthorized(error) && <SmartBackButton fallback="/marketplace" label="Back to marketplace" />}
         {isNotFound(error) ? <EmptyState title="Student not found" action={<Link to="/marketplace" className="cc-ui-btn">Back to marketplace</Link>}>This profile doesn’t exist or isn’t on your campus.</EmptyState>
           : isUnauthorized(error) ? <LoginPrompt title="Your session has expired" /> : <ErrorState error={error} onRetry={reload} title="Couldn't load profile" />}
       </div>
@@ -73,6 +75,7 @@ export default function SellerProfile() {
 
   return (
     <div className="cc-ui-page mk-page sp-profile-page">
+      <SmartBackButton fallback="/marketplace" label="Back" ariaLabel="Go back" />
       <section className="sp-profile-hero" aria-labelledby="sp-profile-name">
         <div className="sp-profile-cover" aria-hidden="true" />
         {!isMe && (

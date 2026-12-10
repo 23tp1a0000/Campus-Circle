@@ -20,19 +20,20 @@
 }
 
 .cc-verification-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   align-self: flex-start;
-  padding: 4px 0;
-  border: 0;
-  background: none;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
   color: var(--cc-text-muted);
   font: inherit;
   cursor: pointer;
 }
 
 .cc-verification-back:hover {
+  border-color: var(--cc-border);
+  background: var(--cc-hover);
   color: var(--cc-text);
 }
 

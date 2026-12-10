@@ -6,7 +6,8 @@ import { SellerCard, DetailCard } from './DetailCards';
 import ListingCard from '../../components/dashboard/ListingCard';
 import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { EmptyState, ErrorState, LoginPrompt, isNotFound, isUnauthorized } from '../../components/marketplace/Feedback';
-import { ArrowRightIcon, ArrowLeftIcon } from '../../components/icons';
+import { ArrowRightIcon } from '../../components/icons';
+import SmartBackButton from '../../components/common/SmartBackButton';
 import useLoad from '../../components/marketplace/useLoad';
 import { deleteListing, getListing, getRelatedListings, updateListing } from '../../services/listingService';
 import { startConversation } from '../../services/chatService';
@@ -23,20 +24,6 @@ export default function ListingDetails() {
   const { pathname, search, state: navState } = useLocation();
   const navigate = useNavigate();
 
-  // Prefer real history so "Back" returns to the exact filtered view the user
-  // came from; fall back to this listing's category, then the marketplace, so
-  // the button always goes somewhere sensible on a direct visit.
-  const goBack = () => {
-    if (navState?.from) { navigate(navState.from); return; }
-    // Only trust history when the visitor demonstrably arrived from a page in
-    // this app. `history.length > 1` is true almost always, so on a direct
-    // visit (bookmark, shared link, typed URL) it would walk out of the app.
-    const ref = document.referrer;
-    let sameOrigin = false;
-    try { sameOrigin = Boolean(ref) && new URL(ref).origin === window.location.origin; } catch { sameOrigin = false; }
-    if (sameOrigin && window.history.length > 1) { navigate(-1); return; }
-    navigate(l?.category_id ? `/marketplace?category=${l.category_id}` : '/marketplace');
-  };
   const { data: l, error, loading, reload, setData } = useLoad(() => (isAuthenticated ? getListing(id) : Promise.resolve(null)), [id, isAuthenticated]);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({ type: '', text: '' });
@@ -66,14 +53,16 @@ export default function ListingDetails() {
   }
   if (loading) {
     return (
-      <div className="cc-ui-page" role="status" aria-label="Loading listing">
-        <div className="mk-detail"><div className="cc-ui-skeleton" style={{ aspectRatio: '4/3' }} /><div className="cc-ui-skeleton" style={{ height: 380 }} /></div>
+      <div className="cc-ui-page">
+        <SmartBackButton fallback="/marketplace" label="Back" ariaLabel="Back to marketplace" />
+        <div className="mk-detail" role="status" aria-label="Loading listing"><div className="cc-ui-skeleton" style={{ aspectRatio: '4/3' }} /><div className="cc-ui-skeleton" style={{ height: 380 }} /></div>
       </div>
     );
   }
   if (error) {
     return (
       <div className="cc-ui-page mk-narrow">
+        {!isNotFound(error) && !isUnauthorized(error) && <SmartBackButton fallback="/marketplace" label="Back to marketplace" />}
         {isNotFound(error)
           ? <EmptyState title="Listing not found" action={<Link to="/marketplace" className="cc-ui-btn">Browse marketplace</Link>}>This listing may have been removed, sold privately or is not available on your campus.</EmptyState>
           : isUnauthorized(error)
@@ -128,10 +117,12 @@ export default function ListingDetails() {
   return (
     <div className="cc-ui-page pdp-page">
       <div className="pdp-crumbbar">
-        <button type="button" className="pdp-back" onClick={goBack}>
-          <ArrowLeftIcon width={15} height={15} aria-hidden="true" />
-          <span>Back</span>
-        </button>
+        <SmartBackButton
+          className="pdp-back"
+          label="Back"
+          ariaLabel="Go back"
+          fallback={l.category_id ? `/marketplace?category=${encodeURIComponent(l.category_id)}` : '/marketplace'}
+        />
 
         <nav className="pdp-crumbs" aria-label="Breadcrumb">
           <Link to="/marketplace">Marketplace</Link>

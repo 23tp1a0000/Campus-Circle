@@ -7,6 +7,7 @@
   min-height: 100%;
   padding: 0 0 24px;
 }
+.sp-profile-page > .cc-smart-back { align-self: flex-start; margin-bottom: -12px; }
 .sp-profile-hero {
   position: relative;
   overflow: hidden;

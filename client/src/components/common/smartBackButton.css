@@ -1,0 +1,25 @@
+.cc-smart-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+.cc-smart-back:hover { border-color: #e2e8f0; background: rgba(248, 250, 252, .85); color: #4338ca; }
+.cc-smart-back:focus-visible { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, .17); color: #4338ca; }
+.cc-smart-back svg { flex: none; transition: transform .16s ease; }
+.cc-smart-back:hover svg { transform: translateX(-2px); }
+@media (prefers-reduced-motion: reduce) { .cc-smart-back, .cc-smart-back svg { transition: none; } }
