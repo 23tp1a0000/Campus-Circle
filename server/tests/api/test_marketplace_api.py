@@ -409,6 +409,13 @@ def test_public_profile_shows_listings_but_never_private_data(
     client, seller_token, buyer_token, categories, campus
 ):
     seller, _ = campus
+    sold = create(client, seller_token, categories).json()
+    marked_sold = client.patch(
+        f"{API}/listings/{sold['id']}",
+        json={"status": "SOLD"},
+        headers=auth_header(seller_token),
+    )
+    assert marked_sold.status_code == 200, marked_sold.text
     create(client, seller_token, categories)
     resp = client.get(f"{API}/users/{seller.id}", headers=auth_header(buyer_token))
     assert resp.status_code == 200
@@ -417,6 +424,9 @@ def test_public_profile_shows_listings_but_never_private_data(
         body["full_name"] == "Seller One"
         and body["active_listings"] == 1
         and len(body["listings"]) == 1
+        and body["sold_listings"] == 1
+        and len(body["past_listings"]) == 1
+        and body["past_listings"][0]["status"] == "SOLD"
     )
     for private in ("phone", "email", "hall_ticket_number", "username", "is_admin"):
         assert private not in body

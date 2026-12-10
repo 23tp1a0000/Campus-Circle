@@ -55,6 +55,10 @@ def create_report(db: Session, reporter: User, payload: ReportCreateRequest) -> 
         raise ValidationAppError("Choose a listing or a student to report.", code="no_target")
 
     reported_user_id = payload.reported_user_id
+    if payload.listing_id is None and len(payload.description or "") > 500:
+        raise ValidationAppError(
+            "Student report details must be 500 characters or fewer.", code="description_too_long"
+        )
     if payload.listing_id is not None:
         listing = listing_service.get_visible_listing(db, reporter, payload.listing_id)
         if listing.seller_id == reporter.id:
@@ -78,6 +82,19 @@ def create_report(db: Session, reporter: User, payload: ReportCreateRequest) -> 
             raise NotFoundError("Student not found")
         if target.id == reporter.id:
             raise ValidationAppError("You can't report yourself.", code="self_report")
+        duplicate = db.execute(
+            select(Report.id).where(
+                Report.reported_by == reporter.id,
+                Report.reported_user_id == target.id,
+                Report.listing_id.is_(None),
+                Report.status.in_(OPEN_STATUSES),
+            )
+        ).first()
+        if duplicate is not None:
+            raise ConflictError(
+                "You've already reported this student. Our team is reviewing it.",
+                code="already_reported",
+            )
 
     report = Report(
         reported_by=reporter.id,

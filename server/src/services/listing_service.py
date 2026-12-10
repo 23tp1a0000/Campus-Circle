@@ -699,6 +699,19 @@ def public_profile(db: Session, viewer: User, user_id: uuid.UUID) -> PublicProfi
         .scalars()
         .all()
     )
+    past = (
+        db.execute(
+            _with_card_loads(
+                select(Listing).where(
+                    Listing.seller_id == target.id, Listing.status == ListingStatus.SOLD
+                )
+            )
+            .order_by(Listing.updated_at.desc(), Listing.created_at.desc())
+            .limit(PUBLIC_PROFILE_LISTINGS)
+        )
+        .scalars()
+        .all()
+    )
 
     return PublicProfileOut(
         id=target.id,
@@ -715,6 +728,7 @@ def public_profile(db: Session, viewer: User, user_id: uuid.UUID) -> PublicProfi
         ratings_count=ratings_count or 0,
         rating_average=round(float(rating_avg), 1) if rating_avg is not None else None,
         listings=_cards(db, viewer, list(active)),
+        past_listings=_cards(db, viewer, list(past)),
     )
 
 
