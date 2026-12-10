@@ -1,9 +1,9 @@
 /*
   Product detail page.
 
-  Layout: sticky buy box on the right beside the gallery and item details;
-  the seller card follows the buy box in that same column. The price and primary
-  actions stay reachable while the page scrolls without colliding with seller info.
+  Layout: the buy box and seller card form a natural vertical flow in the right
+  column beside the gallery and item details. Keeping both in document flow
+  prevents the seller card from being covered while the buyer scrolls.
 
   Motion is deliberate and short: a staggered reveal on load, a crossfade
   between photos, a pointer-tracked zoom, and a lightbox. Everything is disabled
@@ -40,17 +40,15 @@
 .pdp-inline-btn { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 /* ---------- grid ---------- */
-/* Keep direct grid slots so the seller card can sit directly below the buy box
-   in the same right column. The buy box stays sticky only within its grid area;
-   below 1040px the grid stacks into the same natural reading order and sticky is off. */
+/* Keep all four sections as direct grid slots. The right column uses separate
+   rows for BuyBox and seller, so both stay in normal flow and cannot overlap.
+   Below 1040px the grid becomes one column in the intended reading order. */
 .pdp-main {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(340px, .88fr);
   grid-template-areas:
     'gallery buy'
-    'story   buy'
     'story   seller';
-  grid-template-rows: auto auto 1fr;
   gap: 16px 26px;
   align-items: start;
 }
@@ -58,7 +56,6 @@
 .slot-buy { grid-area: buy; min-width: 0; align-self: start; }
 .slot-story { grid-area: story; min-width: 0; align-self: start; }
 .slot-seller { grid-area: seller; min-width: 0; align-self: start; display: flex; flex-direction: column; gap: 12px; }
-.pdp-sticky { position: sticky; top: 4px; z-index: 1; }
 
 /* staggered entrance */
 .slot-gallery, .slot-buy, .slot-story, .slot-seller, .pdp-related { animation: pdp-rise .5s var(--cc-ease-out) both; }
@@ -225,7 +222,6 @@
     grid-template-areas: 'gallery' 'buy' 'story' 'seller';
     gap: 16px;
   }
-  .pdp-sticky { position: static; }
   .slot-seller { margin-top: 0; }
 }
 
