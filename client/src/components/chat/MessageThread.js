@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Avatar } from './ConversationList';
-import ReportProblemModal from './ReportProblemModal';
+import ReportProblemModal from '../moderation/ReportProblemModal';
 import './conversationActions.css';
 import { useToast } from '../common/Toast';
 import ConfirmDialog from '../marketplace/ConfirmDialog';
@@ -820,7 +820,7 @@ export default function MessageThread({ conversationId, summary, onBack, onRead,
 
       <ReportProblemModal
         open={reportOpen}
-        user={other}
+        context={{ conversationId, listingId: listing?.id, userId: other?.id }}
         onClose={() => {
           setReportOpen(false);
           requestAnimationFrame(() => actionsTriggerRef.current?.focus({ preventScroll: true }));

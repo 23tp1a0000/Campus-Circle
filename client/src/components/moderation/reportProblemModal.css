@@ -1,0 +1,41 @@
+.cc-problem-dialog { width: min(560px, 100%); }
+.cc-problem-extra { padding-top: 8px; padding-bottom: 8px; }
+.cc-problem-extra input,
+.cc-problem-extra textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  transition: border-color .15s, box-shadow .15s;
+}
+.cc-problem-extra input { min-height: 40px; padding: 9px 11px; }
+.cc-problem-extra textarea { min-height: 82px; padding: 10px 12px 26px; resize: vertical; }
+.cc-problem-extra input::placeholder,
+.cc-problem-extra textarea::placeholder { color: #a1aab8; }
+.cc-problem-extra input:focus,
+.cc-problem-extra textarea:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .15); }
+.cc-problem-extra input:disabled,
+.cc-problem-extra textarea:disabled { background: #f8fafc; }
+.cc-problem-extra .sp-report-count { justify-self: end; margin-top: -24px; padding-right: 10px; pointer-events: none; }
+.cc-problem-extra label:not(:first-child) { margin-top: 8px; }
+.cc-problem-evidence { padding-top: 6px; }
+.cc-problem-evidence input[type='file'] { width: 100%; color: #64748b; font: inherit; font-size: 11px; }
+.cc-problem-evidence input[type='file']::file-selector-button { margin-right: 10px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; color: #475569; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.cc-problem-file-name { display: flex; justify-content: space-between; gap: 8px; color: #64748b; font-size: 10px; overflow-wrap: anywhere; }
+.cc-problem-file-name button { border: 0; background: none; color: #b91c1c; font: inherit; font-weight: 650; cursor: pointer; }
+.sp-report-error { padding: 9px 11px; border: 1px solid #fecdd3; border-radius: 10px; background: #fff1f2; }
+.sp-report-confirm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 18px; }
+.cc-problem-dialog :focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+@media (max-width: 540px) {
+  .cc-problem-dialog { width: 100%; }
+  .cc-problem-extra { padding-right: 17px; padding-left: 17px; }
+  .cc-problem-evidence { padding-right: 17px; padding-left: 17px; }
+  .cc-problem-extra label { flex-wrap: wrap; }
+}

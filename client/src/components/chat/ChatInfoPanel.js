@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BellOffIcon, XIcon, ChevronRightIcon, ShieldCheckIcon, ClockIcon, TagIcon, FlagIcon, BanIcon, TrashIcon, ImageIcon } from '../icons';
 import { mediaUrl } from '../../utils/media';
 import { getConversationInfo } from '../../services/chatService';
+import StudentReportModal from '../profile/StudentReportModal';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : null);
 const dayLong = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
@@ -18,6 +19,7 @@ const dayLong = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { da
 export default function ChatInfoPanel({ conversationId, summary, onClose, onToggleMute, onToggleBlock, onDeleteChat, onOpenMedia }) {
   const [info, setInfo] = useState(null);
   const [state, setState] = useState({ loading: true, error: null });
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -38,6 +40,7 @@ export default function ChatInfoPanel({ conversationId, summary, onClose, onTogg
   const voices = media.filter((m) => m.message_type !== 'IMAGE');
 
   return (
+    <>
     <aside className="cc-info" aria-label="Conversation info">
       <div className="cc-info-head">
         <h2>Details</h2>
@@ -146,10 +149,10 @@ export default function ChatInfoPanel({ conversationId, summary, onClose, onTogg
             <BanIcon width={15} height={15} aria-hidden="true" />
             {blocked ? 'Unblock user' : 'Block user'}
           </button>
-          <Link className="cc-info-action" to={`/listings/user/report?user=${person?.id}`}>
+          <button type="button" className="cc-info-action" onClick={() => setReportOpen(true)} disabled={!person}>
             <FlagIcon width={15} height={15} aria-hidden="true" />
             Report user
-          </Link>
+          </button>
           <button type="button" className="cc-info-action is-danger" onClick={() => onDeleteChat?.(summary)}>
             <TrashIcon width={15} height={15} aria-hidden="true" />
             Delete chat
@@ -157,5 +160,7 @@ export default function ChatInfoPanel({ conversationId, summary, onClose, onTogg
         </div>
       </div>
     </aside>
+    <StudentReportModal open={reportOpen && Boolean(person)} student={person} onClose={() => setReportOpen(false)} />
+    </>
   );
 }
