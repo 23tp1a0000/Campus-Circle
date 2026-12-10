@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
-  ChevronLeftIcon,
   ClockIcon,
   ShieldCheckIcon,
   UploadCloudIcon,
 } from '../../components/icons';
+import SmartBackButton from '../../components/common/SmartBackButton';
 import { getCurrentUser } from '../../services/userService';
 import {
   fetchMyCollegeIdObjectUrl,
@@ -48,7 +47,6 @@ function loadIdSide(side) {
 }
 
 export default function ProfileVerification() {
-  const navigate = useNavigate();
   const objectUrlsRef = useRef(new Set());
   const selectedUrlsRef = useRef({ front: null, back: null });
   const [profile, setProfile] = useState(null);
@@ -144,6 +142,7 @@ export default function ProfileVerification() {
     return (
       <section className="cc-page cc-page-profile">
         <div className="cc-profile-page cc-verification-page" aria-live="polite">
+          <SmartBackButton fallback="/profile" label="Profile" ariaLabel="Back to profile" className="cc-verification-back" />
           <div className="cc-profile-section">Loading your verification details...</div>
         </div>
       </section>
@@ -155,9 +154,7 @@ export default function ProfileVerification() {
       <section className="cc-page cc-page-profile">
         <div className="cc-profile-page cc-verification-page">
           <p className="cc-field-error" role="alert">{loadError || 'Unable to load your profile.'}</p>
-          <button type="button" className="cc-dash-btn-ghost" onClick={() => navigate('/profile')}>
-            Back to profile
-          </button>
+          <SmartBackButton fallback="/profile" label="Back to profile" ariaLabel="Back to profile" />
         </div>
       </section>
     );
@@ -178,10 +175,7 @@ export default function ProfileVerification() {
   return (
     <section className="cc-page cc-page-profile">
       <div className="cc-profile-page cc-verification-page">
-        <button type="button" className="cc-verification-back" onClick={() => navigate('/profile')}>
-          <ChevronLeftIcon width={18} height={18} aria-hidden="true" />
-          Profile
-        </button>
+        <SmartBackButton fallback="/profile" label="Profile" ariaLabel="Back to profile" className="cc-verification-back" />
 
         <header className="cc-verification-heading">
           <p className="cc-page-kicker"><ShieldCheckIcon width={15} height={15} /> Campus identity &amp; trust</p>

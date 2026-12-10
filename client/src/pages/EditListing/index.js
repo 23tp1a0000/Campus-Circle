@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ListingFormFields from '../../components/listings/ListingFormFields';
+import SmartBackButton from '../../components/common/SmartBackButton';
 import { parseListingError, validateListing } from '../../components/listings/listingErrors';
 import ImageUploader from '../../components/marketplace/ImageUploader';
 import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
@@ -53,10 +54,11 @@ export default function EditListing() {
   }, [listing]);
 
   if (!isAuthenticated) return <div className="cc-ui-page"><LoginPrompt title="Sign in to edit your listing" /></div>;
-  if (loading || (listing && !values)) return <div className="cc-ui-page mk-narrow"><div className="cc-ui-skeleton" style={{ height: 520 }} aria-label="Loading listing" role="status" /></div>;
+  if (loading || (listing && !values)) return <div className="cc-ui-page mk-narrow"><SmartBackButton fallback="/my-listings" label="Back" ariaLabel="Back to my listings" /><div className="cc-ui-skeleton" style={{ height: 520 }} aria-label="Loading listing" role="status" /></div>;
   if (error) {
     return (
       <div className="cc-ui-page mk-narrow">
+        {!isNotFound(error) && !isUnauthorized(error) && <SmartBackButton fallback="/my-listings" label="Back to my listings" />}
         {isNotFound(error)
           ? <EmptyState title="Listing not found">It may have been removed. <Link to="/my-listings">Back to my listings</Link></EmptyState>
           : isUnauthorized(error) ? <LoginPrompt title="Your session has expired" /> : <ErrorState error={error} onRetry={reload} title="Couldn't load listing" />}
@@ -118,6 +120,7 @@ export default function EditListing() {
     <div className="cc-ui-page cc-sell">
       <header className="cc-sell-head">
         <div>
+          <SmartBackButton fallback={`/listings/${listing.id}`} label="Back to listing" ariaLabel="Go back to listing" />
           <span className="cc-ui-eyebrow">Edit</span>
           <h1>Edit listing</h1>
           <p>Currently <StatusChip status={listing.status} /></p>
