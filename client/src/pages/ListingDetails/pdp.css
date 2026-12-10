@@ -1,9 +1,9 @@
 /*
   Product detail page.
 
-  Layout: sticky gallery on the left, a sticky buy box on the right, then a
-  two-column detail row (story + checklist | seller). The right column is the
-  anchor — price and the primary action stay reachable while the page scrolls.
+  Layout: sticky buy box on the right beside the gallery and item details;
+  the seller card follows the buy box in that same column. The price and primary
+  actions stay reachable while the page scrolls without colliding with seller info.
 
   Motion is deliberate and short: a staggered reveal on load, a crossfade
   between photos, a pointer-tracked zoom, and a lightbox. Everything is disabled
@@ -40,12 +40,9 @@
 .pdp-inline-btn { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 /* ---------- grid ---------- */
-/* Two columns, with the gallery/story/seller spread across BOTH of them.
-   Slots exist so the buying column can own the sticky buy box alone: a sticky
-   element never reflows its siblings, so if the seller card sat below the buy
-   box in the same column the two would always collide on scroll. Placing the
-   seller in the left column keeps it out of the sticky element's way entirely.
-   Below 1040px the grid becomes one column and sticky is switched off. */
+/* Keep direct grid slots so the seller card can sit directly below the buy box
+   in the same right column. The buy box stays sticky only within its grid area;
+   below 1040px the grid stacks into the same natural reading order and sticky is off. */
 .pdp-main {
   display: grid;
   grid-template-columns: minmax(0, 1.32fr) minmax(340px, .88fr);
@@ -60,7 +57,7 @@
 .slot-gallery { grid-area: gallery; min-width: 0; align-self: start; }
 .slot-buy { grid-area: buy; min-width: 0; align-self: start; }
 .slot-story { grid-area: story; min-width: 0; align-self: start; }
-.slot-seller { grid-area: seller; min-width: 0; align-self: start; display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+.slot-seller { grid-area: seller; min-width: 0; align-self: start; display: flex; flex-direction: column; gap: 12px; }
 .pdp-sticky { position: sticky; top: 4px; z-index: 1; }
 
 /* staggered entrance */

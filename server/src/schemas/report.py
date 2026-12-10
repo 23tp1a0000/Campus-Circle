@@ -25,7 +25,9 @@ class SafetyReportCreateRequest(BaseModel):
             return None
         value = value.strip()
         if value and len(value) < 8:
-            raise ValueError("Please provide at least 8 characters of detail, or leave the field blank.")
+            raise ValueError(
+                "Please provide at least 8 characters of detail, or leave the field blank."
+            )
         return value or None
 
     @field_validator("target_reference")
