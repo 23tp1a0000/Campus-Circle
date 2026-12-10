@@ -10,7 +10,7 @@
   under prefers-reduced-motion.
 */
 
-.pdp-page { max-width: 1240px; margin: 0 auto; padding: 2px 0 64px; }
+.pdp-page { max-width: 1240px; margin: 0 auto; padding: 2px 0 28px; }
 
 /* ---------- back + breadcrumbs ---------- */
 .pdp-crumbbar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; min-width: 0; }
@@ -233,7 +233,7 @@
 }
 
 @media (max-width: 620px) {
-  .pdp-page { padding-bottom: 44px; }
+  .pdp-page { padding-bottom: 24px; }
   .pdp-stage { border-radius: 18px; aspect-ratio: 1; }
   .pdp-buy, .pdp-card { padding: 15px; border-radius: 17px; }
   .pdp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

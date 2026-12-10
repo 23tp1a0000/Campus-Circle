@@ -7,14 +7,14 @@
   it fills the width without stretching any individual control.
 */
 
-.cc-sell { max-width: 1180px; margin: 0 auto; padding: 2px 0 56px; animation: cc-fade-up .28s var(--cc-ease-out) both; }
+.cc-sell { max-width: 1180px; margin: 0 auto; padding: 2px 0 20px; animation: cc-fade-up .28s var(--cc-ease-out) both; }
 
 .cc-sell-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
 .cc-sell-head h1 { margin: 0; font-size: clamp(1.4rem, 2.2vw, 1.65rem); letter-spacing: -.025em; line-height: 1.1; }
 .cc-sell-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .cc-sell-step { font-size: .8rem; font-weight: 600; color: var(--cc-text-faint); }
 
-.cc-sell-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.cc-sell-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: stretch; }
 
 .cc-sell-panel {
   display: flex; flex-direction: column; gap: 12px; min-width: 0;
@@ -22,7 +22,7 @@
   background: var(--cc-surface); border: 1px solid var(--cc-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 30px -26px rgba(15, 23, 42, .32);
 }
-.cc-sell-photos { position: sticky; top: 0; }
+.cc-sell-photos { position: static; align-self: start; }
 .cc-sell-panel-title { margin: 0; font-size: .98rem; font-weight: 800; letter-spacing: -.015em; }
 
 /* tighten the shared form fields inside the compact panel */
@@ -37,19 +37,14 @@
 .cc-sell-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--cc-border); }
 .cc-sell-actions .cc-ui-btn { min-width: 132px; justify-content: center; }
 
-/* The left column should not end halfway down a 900px monitor. */
-@media (min-width: 1025px) {
-  .cc-sell-grid { align-items: stretch; }
-  .cc-sell-side { justify-content: flex-start; }
-  .cc-sell-preview { flex: 1 1 auto; min-height: 0; }
-  .cc-lp-card { flex: 1; align-items: flex-start; }
-  .cc-lp-media { width: 104px; }
-}
-
-@media (max-width: 1024px) {
+/* At narrower widths, restore natural single-column reading order. */
+@media (max-width: 1100px) {
   .cc-sell-grid { grid-template-columns: minmax(0, 1fr); }
-  .cc-sell-photos { position: static; }
-  .cc-sell-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .cc-sell-grid > .cc-sell-side { display: contents; }
+  .cc-sell-photos { order: 1; }
+  .cc-sell-details { order: 2; }
+  .cc-sell-preview { order: 3; }
+  .cc-sell-photos, .cc-sell-preview { position: static; }
 }
 
 @media (max-width: 560px) {
@@ -60,7 +55,12 @@
 }
 
 /* ---------- buyer preview ---------- */
-.cc-sell-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cc-sell-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: visible; }
+@media (min-width: 1101px) {
+  .cc-sell-preview { position: sticky; top: 14px; z-index: 5; align-self: flex-start; }
+  .cc-lp-card { align-items: flex-start; }
+  .cc-lp-media { width: 104px; }
+}
 .cc-lp { display: flex; flex-direction: column; gap: 10px; }
 .cc-lp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cc-lp-head h3 { margin: 0; font-size: .92rem; font-weight: 800; letter-spacing: -.01em; }
@@ -84,15 +84,6 @@
 .cc-lp-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .cc-lp-verified { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: .64rem; font-weight: 800; color: var(--cc-ok-ink); }
 .cc-lp-hint { margin: 0; font-size: .72rem; color: var(--cc-text-faint); }
-
-/* The left column should not end halfway down a 900px monitor. */
-@media (min-width: 1025px) {
-  .cc-sell-grid { align-items: stretch; }
-  .cc-sell-side { justify-content: flex-start; }
-  .cc-sell-preview { flex: 1 1 auto; min-height: 0; }
-  .cc-lp-card { flex: 1; align-items: flex-start; }
-  .cc-lp-media { width: 104px; }
-}
 
 @media (max-width: 1024px) {
   .cc-lp-media { width: 84px; }
