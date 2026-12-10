@@ -186,9 +186,21 @@
 .cc-conv-badge.is-muted { background: var(--cc-text-faint); }
 @keyframes cc-badge-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-.cc-conv-menu { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity .15s; }
-.cc-conv:hover .cc-conv-menu, .cc-conv:focus-within .cc-conv-menu { opacity: 1; }
-@media (hover: none) { .cc-conv-menu { opacity: 1; } }
+.cc-conv.has-open-menu { z-index: 50; }
+.cc-conv-menu { position: absolute; right: 4px; top: 50%; z-index: 2; display: inline-flex; transform: translateY(-50%); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, visibility .15s; }
+.cc-conv:hover .cc-conv-menu, .cc-conv:focus-within .cc-conv-menu, .cc-conv.has-open-menu .cc-conv-menu { opacity: 1; visibility: visible; pointer-events: auto; }
+.cc-conv-options-trigger { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--cc-text-muted); cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+.cc-conv-options-trigger:hover, .cc-conv-options-trigger[aria-expanded="true"] { border-color: var(--cc-border); background: #fff; color: var(--cc-text); }
+.cc-conv-options-trigger:focus-visible { outline: 2px solid var(--cc-brand); outline-offset: 2px; }
+.cc-conv-options-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; box-sizing: border-box; width: 184px; max-width: calc(100vw - 24px); padding: 6px; border: 1px solid rgba(226, 232, 240, .9); border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(15, 23, 42, .12); transform-origin: top right; animation: cc-conv-menu-in .15s ease-out both; }
+.cc-conv-options-popover.is-above { top: auto; bottom: calc(100% + 6px); transform-origin: bottom right; animation-name: cc-conv-menu-in-above; }
+.cc-conv-options-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #374151; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: color .15s, background-color .15s; }
+.cc-conv-options-item:hover, .cc-conv-options-item:focus-visible { outline: none; background: #f3f4f6; color: #1f2937; }
+.cc-conv-options-item.is-danger { color: #dc2626; }
+.cc-conv-options-item.is-danger:hover, .cc-conv-options-item.is-danger:focus-visible { background: #fef2f2; color: #b91c1c; }
+@keyframes cc-conv-menu-in { from { opacity: 0; transform: translateY(5px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes cc-conv-menu-in-above { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (hover: none) { .cc-conv-menu { opacity: 1; visibility: visible; pointer-events: auto; } }
 
 .cc-thread { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
 
