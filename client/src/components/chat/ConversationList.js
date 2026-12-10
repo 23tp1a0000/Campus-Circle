@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ActionMenu from '../common/ActionMenu';
-import { BellOffIcon, SearchIcon, TrashIcon, XIcon } from '../icons';
+import { BellOffIcon, MoreIcon, SearchIcon, TrashIcon, XIcon } from '../icons';
 import { formatRelativeTime } from '../../utils/formatters';
 import { initials, mediaUrl } from '../../utils/media';
 import { lastMessageLine } from '../../utils/chat';
@@ -44,6 +43,58 @@ export default function ConversationList({
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState('all');
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [menuPlacement, setMenuPlacement] = useState('below');
+  const menuRef = useRef(null);
+  const menuTriggerRef = useRef(null);
+  const listBodyRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (openMenuId === null || !menuRef.current || !menuTriggerRef.current) return undefined;
+
+    const triggerRect = menuTriggerRef.current.getBoundingClientRect();
+    const menuRect = menuRef.current.getBoundingClientRect();
+    const listRect = listBodyRef.current?.getBoundingClientRect();
+    const lowerEdge = Math.min(window.innerHeight, listRect?.bottom ?? window.innerHeight);
+    const upperEdge = Math.max(0, listRect?.top ?? 0);
+    const spaceBelow = lowerEdge - triggerRect.bottom;
+    const spaceAbove = triggerRect.top - upperEdge;
+    setMenuPlacement(spaceBelow < menuRect.height + 8 && spaceAbove > spaceBelow ? 'above' : 'below');
+    menuRef.current.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    return undefined;
+  }, [openMenuId]);
+
+  useEffect(() => {
+    if (openMenuId === null) return undefined;
+    const onPointerDown = (event) => {
+      if (menuRef.current?.contains(event.target) || menuTriggerRef.current?.contains(event.target)) return;
+      setOpenMenuId(null);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpenMenuId(null);
+        menuTriggerRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [...(menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || [])];
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === 'ArrowDown'
+        ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+      items[next].focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenuId]);
 
   const unreadTotal = useMemo(() => conversations.filter((c) => c.unread_count > 0).length, [conversations]);
   const mutedTotal = useMemo(() => conversations.filter((c) => c.is_muted).length, [conversations]);
@@ -60,6 +111,12 @@ export default function ConversationList({
       );
     });
   }, [conversations, query, tab]);
+
+  useEffect(() => {
+    if (loading || (openMenuId !== null && !shown.some((conversation) => conversation.id === openMenuId))) {
+      setOpenMenuId(null);
+    }
+  }, [loading, openMenuId, shown]);
 
   // Unique hue per student within this list (see utils/identity).
   const slots = allocateIdentities(shown.map((c) => c.other_user?.id));
@@ -141,7 +198,7 @@ export default function ConversationList({
   return (
     <>
       {header}
-      <div className="cc-chat-listbody">
+      <div className="cc-chat-listbody" ref={listBodyRef}>
         {shown.length === 0 ? (
           <p className="cc-ui-hint cc-chat-noresult">
             {tab === 'unread' && !query ? 'You’re all caught up.' : 'No chats match your search.'}
@@ -154,7 +211,7 @@ export default function ConversationList({
               return (
                 <li
                   key={c.id}
-                  className={`cc-conv${c.id === activeId ? ' is-active' : ''}${c.unread_count ? ' is-unread' : ''}`}
+                  className={`cc-conv${c.id === activeId ? ' is-active' : ''}${c.unread_count ? ' is-unread' : ''}${openMenuId === c.id ? ' has-open-menu' : ''}`}
                   style={identityVars(c.other_user?.id, slots.get(c.other_user?.id))}
                 >
                   <Link
@@ -181,10 +238,65 @@ export default function ConversationList({
                       </span>
                     </span>
                   </Link>
-                  <ActionMenu className="cc-conv-menu" label={`Actions for ${c.other_user.full_name}`} items={[
-                    { key: 'mute', label: c.is_muted ? 'Unmute' : 'Mute', icon: <BellOffIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onToggleMute?.(c) },
-                    { key: 'del', label: 'Delete chat', danger: true, icon: <TrashIcon width={16} height={16} aria-hidden="true" />, onSelect: () => onDelete?.(c) },
-                  ]} />
+                  <div className="cc-conv-menu" onClick={(event) => event.stopPropagation()}>
+                    <button
+                      ref={openMenuId === c.id ? menuTriggerRef : null}
+                      type="button"
+                      className="cc-conv-options-trigger"
+                      aria-label={`Actions for ${c.other_user.full_name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={openMenuId === c.id}
+                      aria-controls={openMenuId === c.id ? `conversation-menu-${c.id}` : undefined}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setMenuPlacement('below');
+                        setOpenMenuId((current) => (current === c.id ? null : c.id));
+                      }}
+                    >
+                      <MoreIcon width={18} height={18} aria-hidden="true" />
+                    </button>
+                    {openMenuId === c.id && (
+                      <div
+                        ref={menuRef}
+                        id={`conversation-menu-${c.id}`}
+                        className={`cc-conv-options-popover${menuPlacement === 'above' ? ' is-above' : ''}`}
+                        role="menu"
+                        aria-label={`Conversation actions for ${c.other_user.full_name}`}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="cc-conv-options-item"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setOpenMenuId(null);
+                            onToggleMute?.(c);
+                            menuTriggerRef.current?.focus({ preventScroll: true });
+                          }}
+                        >
+                          <BellOffIcon width={16} height={16} aria-hidden="true" />
+                          {c.is_muted ? 'Unmute' : 'Mute'}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="cc-conv-options-item is-danger"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setOpenMenuId(null);
+                            onDelete?.(c);
+                          }}
+                        >
+                          <TrashIcon width={16} height={16} aria-hidden="true" />
+                          Delete chat
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </li>
               );
             })}
