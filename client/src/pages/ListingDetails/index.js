@@ -159,35 +159,33 @@ export default function ListingDetails() {
       )}
 
       <div className="pdp-main">
-        <div className="pdp-col pdp-col-main">
-          <div className="pdp-slot slot-gallery">
-            <PdpGallery images={l.media} alt={l.title} status={l.status} />
-          </div>
-          <div className="pdp-slot slot-story">
-            <DetailCard listing={l} />
-          </div>
-          <div className="pdp-slot slot-seller">
-            <SellerCard seller={l.seller} trust={l.trust} />
-            {!l.is_owner && (
-              <Link className="pdp-report" to={`/listings/${l.id}/report`}>
-                Report this listing
-              </Link>
-            )}
-          </div>
+        <div className="pdp-slot slot-gallery">
+          <PdpGallery images={l.media} alt={l.title} status={l.status} />
         </div>
 
-        <div className="pdp-col pdp-col-side">
-          <div className="pdp-slot slot-buy pdp-sticky">
-            <BuyBox
-              listing={l}
-              busy={busy}
-              msg={msg}
-              onMessage={message}
-              onToggleFav={toggleFav}
-              onSetStatus={setStatus}
-              onDelete={() => { setDeleteError(''); setConfirmDelete(true); }}
-            />
-          </div>
+        <div className="pdp-slot slot-buy pdp-sticky">
+          <BuyBox
+            listing={l}
+            busy={busy}
+            msg={msg}
+            onMessage={message}
+            onToggleFav={toggleFav}
+            onSetStatus={setStatus}
+            onDelete={() => { setDeleteError(''); setConfirmDelete(true); }}
+          />
+        </div>
+
+        <div className="pdp-slot slot-story">
+          <DetailCard listing={l} />
+        </div>
+
+        <div className="pdp-slot slot-seller">
+          <SellerCard seller={l.seller} trust={l.trust} />
+          {!l.is_owner && (
+            <Link className="pdp-report" to={`/listings/${l.id}/report`}>
+              Report this listing
+            </Link>
+          )}
         </div>
       </div>
 
