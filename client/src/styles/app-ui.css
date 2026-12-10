@@ -52,7 +52,7 @@
    into a narrow column, and on a wide monitor the gutters were the widest
    thing on screen. `.cc-ui-page-narrow` is for prose-shaped screens (settings,
    sell form) where a long measure hurts readability. */
-.cc-ui-page { max-width: 1440px; margin: 0 auto; padding: 4px 0 56px; animation: cc-fade-up .3s var(--cc-ease-out) both; }
+.cc-ui-page { max-width: 1440px; margin: 0 auto; padding: 4px 0 28px; animation: cc-fade-up .3s var(--cc-ease-out) both; }
 .cc-ui-page-narrow { max-width: 1180px; }
 @media (min-width: 1800px) { .cc-ui-page { max-width: 1680px; } }
 .cc-ui-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 4px 0 24px; }
