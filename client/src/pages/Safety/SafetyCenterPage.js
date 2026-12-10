@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
 import { BoltIcon, CheckCircleIcon, ChevronRightIcon, CopyIcon, FlagIcon, IdCardIcon, LifeBuoyIcon, MapPinIcon, MessageIcon, ShieldCheckIcon, WalletIcon } from '../../components/icons';
 import { myReports } from '../../services/reportService';
-import ReportModal from './ReportModal';
+import ReportProblemModal from '../../components/moderation/ReportProblemModal';
 import MyReportsDrawer, { activeReportCount } from './MyReportsDrawer';
 import SafeZonesModal from './SafeZonesModal';
 import { CHECKLIST_ITEMS, SAFETY_FAQS } from './safetyData';
@@ -108,7 +108,7 @@ export default function SafetyCenterPage() {
       <section className="safety-tier safety-faq-tier" aria-labelledby="safety-faq-title"><div className="safety-section-heading"><div><span className="safety-section-index">04</span><div><h2 id="safety-faq-title">Trust &amp; safety FAQ</h2><p>Answers to the questions students ask before they trade.</p></div></div></div><div className="safety-faq-list">{SAFETY_FAQS.map((faq,index)=><article className={`safety-faq-item${openFaq===index?' is-open':''}`} key={faq.question}><h3><button type="button" aria-expanded={openFaq===index} aria-controls={`safety-faq-answer-${index}`} onClick={()=>setOpenFaq((current)=>current===index?-1:index)}>{faq.question}<span aria-hidden="true">{openFaq===index?'−':'+'}</span></button></h3>{openFaq===index&&<div className="safety-faq-answer" id={`safety-faq-answer-${index}`}><p>{faq.answer}</p>{index===2&&<Link to="/settings?tab=blocked">Review blocked users →</Link>}</div>}</article>)}</div></section>
       <footer className="safety-footer-note"><BoltIcon width={16} height={16}/><p><strong>Your safety comes first.</strong> If you are in immediate danger, call <a href="tel:112">112</a> in India. Online reports are not an emergency service.</p><button type="button" onClick={()=>setUrgentOpen(true)}>Emergency contacts <span>→</span></button></footer>
     </div>
-    <ReportModal open={reportOpen} initialReference={initialReference} onClose={()=>setReportOpen(false)} onSubmitted={onReportSubmitted} onViewReports={()=>setReportsOpen(true)}/>
+    <ReportProblemModal open={reportOpen} initialReference={initialReference} onClose={()=>setReportOpen(false)} onSubmitted={onReportSubmitted} onViewReports={()=>setReportsOpen(true)}/>
     <MyReportsDrawer open={reportsOpen} reports={reports} loading={reportsLoading} error={reportsError} onClose={()=>setReportsOpen(false)} onRetry={loadReports}/>
     <SafeZonesModal open={zonesOpen} campusName={campusName} onClose={()=>setZonesOpen(false)}/>
     <UrgentHelpDialog open={urgentOpen} onClose={()=>setUrgentOpen(false)} onCopy={copyText}/>

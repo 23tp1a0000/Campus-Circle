@@ -15,16 +15,18 @@ class SafetyReportCreateRequest(BaseModel):
     category: str = Field(
         pattern="^(SCAM|SCAM_FAKE_LISTING|FAKE_LISTING|HARASSMENT|PROHIBITED_ITEM|BUG|OTHER|NO_SHOW_UNSAFE_MEETUP)$"
     )
-    description: str = Field(min_length=8, max_length=REPORT_DESCRIPTION_MAX)
+    description: Optional[str] = Field(default=None, max_length=REPORT_DESCRIPTION_MAX)
     target_reference: Optional[str] = Field(default=None, max_length=300)
 
     @field_validator("description")
     @classmethod
-    def _safety_description(cls, value: str) -> str:
+    def _safety_description(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
         value = value.strip()
-        if len(value) < 8:
-            raise ValueError("Please provide at least 8 characters of detail.")
-        return value
+        if value and len(value) < 8:
+            raise ValueError("Please provide at least 8 characters of detail, or leave the field blank.")
+        return value or None
 
     @field_validator("target_reference")
     @classmethod

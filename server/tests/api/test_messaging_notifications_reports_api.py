@@ -474,6 +474,17 @@ def test_settings_safety_report_creates_moderation_queue_item(client, buyer_toke
     assert len(mine) == 1 and mine[0]["id"] == report["id"]
 
 
+def test_safety_report_accepts_category_without_optional_description(client, buyer_token):
+    response = client.post(
+        f"{API}/safety/reports",
+        json={"category": "BUG"},
+        headers=auth_header(buyer_token),
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["description"] is None
+    assert response.json()["safety_category"] == "BUG"
+
+
 def test_safety_incident_accepts_private_screenshot_and_exposes_only_admin_download(
     client, buyer_token, make_user, college
 ):
