@@ -56,8 +56,8 @@ export default function Settings() {
   if (active === 'blocked') panel = <BlockedUsersSection users={blocked} setUsers={setBlocked} loading={blockedLoading} error={blockedError} reload={loadBlocked}/>;
   if (active === 'privacy') panel = currentUser ? <PrivacySafetySection user={currentUser}/> : <LoadingPanel/>;
 
-  return <main className="settings-page">
+  return <div className="settings-page">
     <header className="settings-heading"><p className="settings-eyebrow">Settings</p><h1>Account &amp; preferences</h1><p>Control notifications, account security, and campus privacy preferences.</p></header>
     <div className="settings-layout"><div>{nav}</div><div className="settings-panel-wrap" role="tabpanel" key={active}>{panel}</div></div>
-  </main>;
+  </div>;
 }

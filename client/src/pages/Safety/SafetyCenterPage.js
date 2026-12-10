@@ -84,7 +84,7 @@ export default function SafetyCenterPage() {
   const onReportSubmitted=(report)=>setReports((items)=>[report,...items.filter((item)=>item.id!==report.id)]);
   const focusReport=()=>setReportOpen(true);
 
-  return <main className="safety-center-page">
+  return <div className="safety-center-page">
     <div className="safety-center-wrap">
       <header className="safety-hero"><div><span className="safety-eyebrow"><ShieldCheckIcon width={14} height={14}/> TRUST &amp; SAFETY</span><h1>Stay safe on campus</h1><p>Verified student-to-student exchanges backed by campus safety tools.</p></div><div className="safety-campus-chip"><span className="safety-campus-dot"/><span><small>YOUR CAMPUS</small><strong>{campusName}</strong></span></div></header>
 
@@ -112,5 +112,5 @@ export default function SafetyCenterPage() {
     <MyReportsDrawer open={reportsOpen} reports={reports} loading={reportsLoading} error={reportsError} onClose={()=>setReportsOpen(false)} onRetry={loadReports}/>
     <SafeZonesModal open={zonesOpen} campusName={campusName} onClose={()=>setZonesOpen(false)}/>
     <UrgentHelpDialog open={urgentOpen} onClose={()=>setUrgentOpen(false)} onCopy={copyText}/>
-  </main>;
+  </div>;
 }
