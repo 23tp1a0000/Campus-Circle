@@ -340,6 +340,8 @@ def export_current_user_data(user: CurrentUser, db: DbSession) -> JSONResponse:
                 "id": report.id,
                 "reason": report.reason.value,
                 "description": report.description,
+                "safety_category": report.safety_category,
+                "target_reference": report.target_reference,
                 "status": report.status.value,
                 "created_at": report.created_at,
             }

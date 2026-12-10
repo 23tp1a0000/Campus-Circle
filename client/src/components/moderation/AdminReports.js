@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { adminListReports, adminUpdateReport } from '../../services/reportService';
+import { adminListReports, adminUpdateReport, downloadReportEvidence } from '../../services/reportService';
 import { EmptyState, ErrorState, LoadMore } from '../marketplace/Feedback';
 import { REPORT_STATUS_LABELS, REPORT_STATUS_TONE } from '../marketplace/constants';
 import ConfirmDialog from '../marketplace/ConfirmDialog';
@@ -15,6 +15,7 @@ export default function AdminReports() {
   const [filter, setFilter] = useState('PENDING');
   const [state, setState] = useState({ items: [], total: 0, loading: true, more: false, error: null });
   const [busyId, setBusyId] = useState(null);
+  const [evidenceId, setEvidenceId] = useState(null);
   const [notice, setNotice] = useState({ type: '', text: '' });
   const [removing, setRemoving] = useState(null);
 
@@ -26,6 +27,23 @@ export default function AdminReports() {
     } catch (error) { setState((s) => ({ ...s, loading: false, more: false, error })); }
   }, [filter]);
   useEffect(() => { load(false, 0); }, [load]);
+
+  const downloadEvidence = async (report) => {
+    setEvidenceId(report.id);
+    try {
+      const blob = await downloadReportEvidence(report.id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `safety-evidence-${report.id.slice(0, 8)}.jpg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setNotice({ type: 'error', text: getErrorMessage(error, 'Could not download private report evidence.') });
+    } finally { setEvidenceId(null); }
+  };
 
   const update = async (report, status, removeListing = false) => {
     setBusyId(report.id); setNotice({ type: '', text: '' });
@@ -59,11 +77,12 @@ export default function AdminReports() {
                 <tbody>
                   {state.items.map((r) => (
                     <tr key={r.id}>
-                      <td><strong>{reasonLabel(r.reason)}</strong>{r.description && <p className="cc-ui-hint">{r.description}</p>}</td>
+                      <td><strong>{reasonLabel(r.reason)}</strong>{r.safety_category && <small className="cc-ui-hint">{r.safety_category.replaceAll('_', ' ')}</small>}{r.description && <p className="cc-ui-hint">{r.description}</p>}{r.has_evidence && <button type="button" className="cc-ui-btn ghost sm" disabled={evidenceId===r.id} onClick={()=>downloadEvidence(r)}>{evidenceId===r.id?'Downloading…':'Download screenshot'}</button>}</td>
                       <td>
                         {r.listing_id ? <Link to={`/listings/${r.listing_id}`}>{r.listing_title || 'Listing'}</Link> : '—'}
                         {r.listing_status && <small className="cc-ui-hint"> ({r.listing_status.toLowerCase()})</small>}
                         {r.reported_user_name && <p className="cc-ui-hint">Seller: <Link to={`/users/${r.reported_user_id}`}>{r.reported_user_name}</Link></p>}
+                        {r.target_reference && <p className="cc-ui-hint">Reference: {r.target_reference}</p>}
                       </td>
                       <td>{r.reporter_name || '—'}</td>
                       <td>{formatRelativeTime(r.created_at)}</td>
