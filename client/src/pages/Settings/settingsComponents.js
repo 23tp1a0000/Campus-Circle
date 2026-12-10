@@ -22,7 +22,7 @@ export function SettingsIcon({ name, size = 18 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.shield}</svg>;
 }
 
-export function SettingsModal({ title, description, children, onClose, actions, initialFocus = 'button, input, select, textarea' }) {
+export function SettingsModal({ title, description, children, onClose, actions, size = 'default', initialFocus = 'button, input, select, textarea' }) {
   const ref = useRef(null);
   useDialogFocus(true, ref, onClose, initialFocus);
   useEffect(() => {
@@ -33,7 +33,7 @@ export function SettingsModal({ title, description, children, onClose, actions, 
   }, [onClose]);
   return (
     <div className="settings-modal-backdrop" role="presentation">
-      <section ref={ref} className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <section ref={ref} className={`settings-modal${size === 'large' ? ' is-large' : ''}`} role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
         <header className="settings-modal-head"><div><h2 id="settings-modal-title">{title}</h2>{description && <p>{description}</p>}</div><button type="button" className="settings-modal-close" aria-label="Close dialog" onClick={onClose}><XIcon width={16} height={16}/></button></header>
         <div className="settings-modal-content">{children}{actions && <div className="settings-modal-actions">{actions}</div>}</div>
       </section>
@@ -41,5 +41,5 @@ export function SettingsModal({ title, description, children, onClose, actions, 
   );
 }
 
-export function StatusBadge({ children, tone = 'verified' }) { return <span className={`settings-${tone}`}>{tone === 'verified' && <CheckCircleIcon width={13} height={13}/ >}{children}</span>; }
+export function StatusBadge({ children, tone = 'verified', className = '' }) { return <span className={`settings-${tone} ${className}`.trim()}>{tone === 'verified' && <CheckCircleIcon width={13} height={13}/ >}{children}</span>; }
 export function LoadingPanel() { return <div className="settings-panel settings-panel-skeleton" aria-label="Loading settings"><div className="settings-skeleton-line" style={{width:'34%',height:20}}/><div className="settings-skeleton-line" style={{width:'66%'}}/>{[1,2,3,4].map((n)=><div className="settings-skeleton-line" key={n} style={{width:`${n%2?90:76}%`,marginTop:30}} />)}</div>; }
