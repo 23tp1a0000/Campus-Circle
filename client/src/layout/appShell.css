@@ -46,7 +46,7 @@
 
 /* ----------------------------------------------------------------- header */
 .cc-sh-main { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; }
-.cc-sh-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: rgba(255, 255, 255, .92); border-bottom: 1px solid var(--cc-border); transition: box-shadow .2s, background-color .2s; }
+.cc-sh-header { position: sticky; top: 0; z-index: 30; display: flex; flex: none; align-items: center; gap: 12px; box-sizing: border-box; height: 64px; min-height: 64px; margin: 0; padding: 0 28px; background: rgba(255, 255, 255, .92); border-bottom: 1px solid var(--cc-border); transition: box-shadow .2s, background-color .2s; }
 .cc-sh-header.is-scrolled { background: rgba(255, 255, 255, .78); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 6px 20px rgba(16, 24, 40, .05); }
 .cc-sh-search { flex: 1; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 0 18px; height: 44px; border-radius: 999px; background: var(--cc-inset); border: 1px solid transparent; color: var(--cc-text-faint); transition: border-color .2s, box-shadow .2s, background-color .2s; }
 .cc-sh-search:hover { background: var(--cc-hover); }
@@ -167,6 +167,8 @@ small.cc-sh-pop-sub { color: var(--cc-text-faint); }
 .t-new_message.cc-notif-chip { background: var(--cc-brand-tint); }
 
 /* ---------------------------------------------------------------- content */
+/* The shell owns the page-start rhythm (26px desktop / 24px mobile); route roots
+   must not add another top inset. This keeps headers aligned across the app. */
 .cc-sh-content { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 26px 28px 48px; outline: 0; animation: cc-fade-up .25s var(--cc-ease-out) both; }
 /* Routes that own the viewport (My Listings, Notifications) scroll internally:
    the page is a flex column, so the header and filter bar stay put. */
@@ -195,7 +197,7 @@ small.cc-sh-pop-sub { color: var(--cc-text-faint); }
   .cc-sh-scrim { display: block; position: fixed; inset: 0; z-index: 25; border: 0; background: var(--cc-overlay); animation: cc-fade-in .2s both; }
   .cc-sh-menu-toggle { display: inline-flex; }
   .cc-sh-header { padding: 10px 14px; }
-  .cc-sh-content, .cc-guest-content { padding: 18px 16px 40px; }
+  .cc-sh-content, .cc-guest-content { padding: 24px 16px 40px; }
   .cc-sh-college { display: none; }
 }
 @media (max-width: 560px) {
