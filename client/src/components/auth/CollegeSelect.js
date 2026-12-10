@@ -1,27 +1,28 @@
+import Select from '../common/Select';
+
 export default function CollegeSelect({ id = 'college', value, onChange, colleges, loading, error, disabled }) {
   const empty = !loading && colleges.length === 0;
   return (
     <div className="cc-field">
       <label htmlFor={id} className="cc-field-label">College Name</label>
       <div className={`cc-input-shell${error ? ' cc-input-invalid' : ''}`}>
-        <select
+        <Select
           id={id}
           name={id}
-          className="cc-input"
+          triggerClassName="cc-input"
           value={value}
+          options={[
+            { value: '', label: loading ? 'Loading colleges…' : 'Select your college' },
+            ...colleges.map((college) => ({
+              value: college.id,
+              label: `${college.name}${college.city ? ` — ${college.city}` : ''}`,
+            })),
+          ]}
           disabled={disabled || loading || empty}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : empty ? `${id}-empty` : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">{loading ? 'Loading colleges…' : 'Select your college'}</option>
-          {colleges.map((college) => (
-            <option key={college.id} value={college.id}>
-              {college.name}
-              {college.city ? ` — ${college.city}` : ''}
-            </option>
-          ))}
-        </select>
+          onChange={(event) => onChange(event.target.value)}
+        />
       </div>
       {error && <p id={`${id}-error`} className="cc-field-error" role="alert">{error}</p>}
       {empty && (

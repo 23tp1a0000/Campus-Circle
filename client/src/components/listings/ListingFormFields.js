@@ -1,4 +1,5 @@
 import { CONDITIONS, CONDITION_LABELS } from '../marketplace/constants';
+import Select from '../common/Select';
 
 function Field({ id, label, error, hint, children, required }) {
   return (
@@ -40,16 +41,29 @@ export default function ListingFormFields({ values, errors, categories, disabled
       </div>
       <div className="cc-ui-row">
         <Field id="lf-cat" label="Category" required error={errors.category}>
-          <select id="lf-cat" className="cc-ui-select" value={values.category_id} disabled={disabled || !categories.length} onChange={set('category_id')} {...aria('lf-cat', errors.category)}>
-            <option value="">{categories.length ? 'Select a category' : 'Loading categories…'}</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <Select
+            id="lf-cat"
+            triggerClassName="cc-ui-select"
+            value={values.category_id}
+            options={[
+              { value: '', label: categories.length ? 'Select a category' : 'Loading categories…' },
+              ...categories.map((category) => ({ value: category.id, label: category.name })),
+            ]}
+            disabled={disabled || !categories.length}
+            onChange={set('category_id')}
+            {...aria('lf-cat', errors.category)}
+          />
         </Field>
         <Field id="lf-cond" label="Condition" required error={errors.condition}>
-          <select id="lf-cond" className="cc-ui-select" value={values.condition} disabled={disabled} onChange={set('condition')} {...aria('lf-cond', errors.condition)}>
-            <option value="">Select condition</option>
-            {CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABELS[c]}</option>)}
-          </select>
+          <Select
+            id="lf-cond"
+            triggerClassName="cc-ui-select"
+            value={values.condition}
+            options={[{ value: '', label: 'Select condition' }, ...CONDITIONS.map((condition) => ({ value: condition, label: CONDITION_LABELS[condition] }))]}
+            disabled={disabled}
+            onChange={set('condition')}
+            {...aria('lf-cond', errors.condition)}
+          />
         </Field>
       </div>
       <Field id="lf-loc" label="Pickup location" error={errors.location} hint="Optional — e.g. “Main gate, Block C hostel”. Meet in public campus areas.">

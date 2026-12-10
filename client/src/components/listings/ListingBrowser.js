@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ListingCard from '../dashboard/ListingCard';
 import CategoryRail from './CategoryRail';
 import FilterPopover from './FilterPopover';
+import Select from '../common/Select';
 import BrowseHero from './BrowseHero';
 import CategoryPicker from '../common/CategoryPicker';
 import { SearchIcon, XIcon } from '../icons';
@@ -149,9 +150,14 @@ export default function ListingBrowser({ mode = 'browse' }) {
               </form>
             )}
             <label htmlFor="mk-sort" className="mk-sr">Sort by</label>
-            <select id="mk-sort" className="cc-ui-select" value={sort} onChange={(e) => update({ sort: e.target.value })}>
-              {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <Select
+              id="mk-sort"
+              triggerClassName="cc-ui-select"
+              wrapperClassName="mk-toolbar-select"
+              value={sort}
+              options={SORT_OPTIONS}
+              onChange={(event) => update({ sort: event.target.value })}
+            />
             <FilterPopover
               condition={condition} minPrice={minPrice} maxPrice={maxPrice} activeCount={popoverCount}
               onApply={(v) => update({ condition: v.condition, min_price: v.min_price, max_price: v.max_price })}

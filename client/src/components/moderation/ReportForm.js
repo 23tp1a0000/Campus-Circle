@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createReport } from '../../services/reportService';
+import Select from '../common/Select';
 import { REPORT_REASONS } from '../marketplace/constants';
 import { getErrorCode, getErrorMessage, getFieldErrors } from '../../utils/apiError';
 
@@ -56,10 +57,16 @@ export default function ReportForm({ listingId, userId, targetLabel, backTo, onS
       <div aria-live="assertive">{formError && <div className="cc-ui-alert error" role="alert">{formError}</div>}</div>
       <div className="cc-ui-field">
         <label htmlFor="rp-reason">Reason *</label>
-        <select id="rp-reason" className="cc-ui-select" value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} aria-invalid={errors.reason ? 'true' : undefined} aria-describedby={errors.reason ? 'rp-reason-err' : undefined}>
-          <option value="">Select a reason</option>
-          {REPORT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
+        <Select
+          id="rp-reason"
+          triggerClassName="cc-ui-select"
+          value={reason}
+          options={[{ value: '', label: 'Select a reason' }, ...REPORT_REASONS.map((reportReason) => ({ value: reportReason.value, label: reportReason.label }))]}
+          onChange={(event) => setReason(event.target.value)}
+          disabled={busy}
+          aria-invalid={errors.reason ? 'true' : undefined}
+          aria-describedby={errors.reason ? 'rp-reason-err' : undefined}
+        />
         {errors.reason && <span id="rp-reason-err" className="cc-ui-error" role="alert">{errors.reason}</span>}
       </div>
       <div className="cc-ui-field">

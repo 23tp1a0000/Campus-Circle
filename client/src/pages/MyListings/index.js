@@ -5,6 +5,7 @@ import useDocumentTitle from '../../components/common/useDocumentTitle';
 import ConfirmDialog from '../../components/marketplace/ConfirmDialog';
 import { EmptyState, ErrorState, LoginPrompt, isUnauthorized } from '../../components/marketplace/Feedback';
 import ActionMenu from '../../components/common/ActionMenu';
+import Select from '../../components/common/Select';
 import {
   CheckCircleIcon, CheckIcon, DollarIcon, EditIcon, EyeIcon, GridIcon, HeartIcon,
   ListIcon, MessageIcon, PlusIcon, RepeatIcon, SearchIcon, TagIcon, TrashIcon, UndoIcon, XIcon,
@@ -263,9 +264,14 @@ export default function MyListings() {
 
           <label className="ml-sort">
             <span className="cc-visually-hidden">Sort listings</span>
-            <select value={sort} onChange={(e) => patch({ sort: e.target.value === 'recent' ? '' : e.target.value })}>
-              {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            </select>
+            <Select
+              triggerClassName="cc-ui-select"
+              wrapperClassName="ml-sort-select"
+              aria-label="Sort listings"
+              value={sort}
+              options={SORTS.map(([value, label]) => ({ value, label }))}
+              onChange={(event) => patch({ sort: event.target.value === 'recent' ? '' : event.target.value })}
+            />
           </label>
 
           <div className="ml-viewswitch" role="group" aria-label="Layout">
