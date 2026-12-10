@@ -163,7 +163,7 @@ export default function ListingDetails() {
           <PdpGallery images={l.media} alt={l.title} status={l.status} />
         </div>
 
-        <div className="pdp-slot slot-buy pdp-sticky">
+        <div className="pdp-slot slot-buy">
           <BuyBox
             listing={l}
             busy={busy}
