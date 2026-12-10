@@ -27,7 +27,9 @@ see `server/src/routes/`.
 | PATCH | /users/me/preferences | access token | Persist notification preferences |
 | GET | /users/me/blocks | access token | List students blocked by the caller |
 | DELETE | /users/{user_id}/block | access token | Unblock a student |
-| POST | /safety/reports | access token | Submit a private safety report for moderation review |
+| POST | /safety/reports | access token | Submit a private JSON safety report for moderation review |
+| POST | /safety/incidents | access token | Submit a structured safety incident (multipart; optional sanitized screenshot evidence) |
+| GET | /admin/reports/{report_id}/evidence | admin access token | View a private safety screenshot; access is audit-logged and never publicly served |
 | PUT | /users/me/college-id | access token | Submit front and back ID photos; status becomes PENDING for admin review |
 | GET | /users/me/college-id | access token | Streams the caller's private front ID image |
 | GET | /users/me/college-id/back | access token | Streams the caller's private back ID image |

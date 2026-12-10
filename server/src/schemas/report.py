@@ -12,8 +12,11 @@ REPORT_DESCRIPTION_MAX = 1000
 class SafetyReportCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    category: str = Field(pattern="^(SCAM|HARASSMENT|PROHIBITED_ITEM|BUG)$")
+    category: str = Field(
+        pattern="^(SCAM|SCAM_FAKE_LISTING|FAKE_LISTING|HARASSMENT|PROHIBITED_ITEM|BUG|OTHER|NO_SHOW_UNSAFE_MEETUP)$"
+    )
     description: str = Field(min_length=8, max_length=REPORT_DESCRIPTION_MAX)
+    target_reference: Optional[str] = Field(default=None, max_length=300)
 
     @field_validator("description")
     @classmethod
@@ -22,6 +25,11 @@ class SafetyReportCreateRequest(BaseModel):
         if len(value) < 8:
             raise ValueError("Please provide at least 8 characters of detail.")
         return value
+
+    @field_validator("target_reference")
+    @classmethod
+    def _target_reference(cls, value: Optional[str]) -> Optional[str]:
+        return value.strip() or None if value is not None else None
 
 
 class ReportCreateRequest(BaseModel):
@@ -47,6 +55,9 @@ class ReportOut(BaseModel):
     listing_title: Optional[str] = None
     reported_user_id: Optional[uuid.UUID] = None
     reported_user_name: Optional[str] = None
+    safety_category: Optional[str] = None
+    target_reference: Optional[str] = None
+    has_evidence: bool = False
     created_at: datetime
 
 

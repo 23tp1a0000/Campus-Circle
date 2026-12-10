@@ -43,6 +43,9 @@ def _to_out(db: Session, report: Report) -> ReportOut:
         listing_title=listing.title if listing else None,
         reported_user_id=report.reported_user_id,
         reported_user_name=_user_name(db, report.reported_user_id),
+        safety_category=report.safety_category,
+        target_reference=report.target_reference,
+        has_evidence=bool(report.evidence_storage_key),
         created_at=report.created_at,
     )
 

@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import UUID, DateTime, ForeignKey, Text
+from sqlalchemy import UUID, DateTime, ForeignKey, String, Text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -45,6 +45,9 @@ class Report(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         SAEnum(ReportReason, name="report_reason"), nullable=False
     )
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    safety_category: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    target_reference: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    evidence_storage_key: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[ReportStatus] = mapped_column(
         SAEnum(ReportStatus, name="report_status"),
         default=ReportStatus.PENDING,

@@ -1,9 +1,10 @@
 import uuid
-from typing import Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 
 from src.core.dependencies import AdminUser, CurrentUser, DbSession
+from src.core.exceptions import NotFoundError
 from src.core.rate_limit import report_limiter
 from src.models.report import Report, ReportReason, ReportStatus
 from src.schemas.report import (
@@ -15,8 +16,26 @@ from src.schemas.report import (
     SafetyReportCreateRequest,
 )
 from src.services import report_service
+from src.services.audit_service import log_event
+from src.services.safety_evidence import validate_safety_evidence
+from src.services.storage.base import StorageService
+from src.services.storage.factory import get_storage_service
 
 router = APIRouter(tags=["reports"])
+Storage = Annotated[StorageService, Depends(get_storage_service)]
+
+
+def _reason_for_safety_category(category: str) -> ReportReason:
+    return {
+        "SCAM": ReportReason.SCAM,
+        "SCAM_FAKE_LISTING": ReportReason.FAKE_LISTING,
+        "FAKE_LISTING": ReportReason.FAKE_LISTING,
+        "HARASSMENT": ReportReason.HARASSMENT,
+        "PROHIBITED_ITEM": ReportReason.PROHIBITED_ITEM,
+        "BUG": ReportReason.OTHER,
+        "OTHER": ReportReason.OTHER,
+        "NO_SHOW_UNSAFE_MEETUP": ReportReason.OTHER,
+    }[category]
 
 
 @router.post(
@@ -28,16 +47,12 @@ router = APIRouter(tags=["reports"])
 def create_safety_report(
     payload: SafetyReportCreateRequest, db: DbSession, user: CurrentUser
 ) -> ReportOut:
-    reason = {
-        "SCAM": ReportReason.SCAM,
-        "HARASSMENT": ReportReason.HARASSMENT,
-        "PROHIBITED_ITEM": ReportReason.PROHIBITED_ITEM,
-        "BUG": ReportReason.OTHER,
-    }[payload.category]
     report = Report(
         reported_by=user.id,
-        reason=reason,
-        description=f"Safety category: {payload.category}\n{payload.description}",
+        reason=_reason_for_safety_category(payload.category),
+        description=payload.description,
+        safety_category=payload.category,
+        target_reference=payload.target_reference,
         status=ReportStatus.PENDING,
     )
     db.add(report)
@@ -47,6 +62,58 @@ def create_safety_report(
         id=report.id,
         reason=report.reason,
         description=report.description,
+        safety_category=report.safety_category,
+        target_reference=report.target_reference,
+        status=report.status,
+        created_at=report.created_at,
+    )
+
+
+@router.post(
+    "/safety/incidents",
+    response_model=ReportOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(report_limiter)],
+)
+def create_safety_incident(
+    payload: Annotated[SafetyReportCreateRequest, Form()],
+    db: DbSession,
+    user: CurrentUser,
+    storage: Storage,
+    evidence: UploadFile | None = File(default=None),
+) -> ReportOut:
+    incident_id = uuid.uuid4()
+    evidence_key = None
+    report = Report(
+        id=incident_id,
+        reported_by=user.id,
+        reason=_reason_for_safety_category(payload.category),
+        description=payload.description,
+        safety_category=payload.category,
+        target_reference=payload.target_reference,
+        status=ReportStatus.PENDING,
+    )
+    try:
+        if evidence is not None and evidence.filename:
+            image = validate_safety_evidence(evidence)
+            evidence_key = f"safety-reports/{incident_id.hex}/evidence.jpg"
+            storage.upload(image.content, evidence_key, image.content_type)
+            report.evidence_storage_key = evidence_key
+        db.add(report)
+        db.commit()
+        db.refresh(report)
+    except Exception:
+        db.rollback()
+        if evidence_key:
+            storage.delete(evidence_key)
+        raise
+    return ReportOut(
+        id=report.id,
+        reason=report.reason,
+        description=report.description,
+        safety_category=report.safety_category,
+        target_reference=report.target_reference,
+        has_evidence=bool(report.evidence_storage_key),
         status=report.status,
         created_at=report.created_at,
     )
@@ -65,6 +132,42 @@ def create_report(payload: ReportCreateRequest, db: DbSession, user: CurrentUser
 @router.get("/reports/mine", response_model=list[ReportOut])
 def my_reports(db: DbSession, user: CurrentUser) -> list[ReportOut]:
     return report_service.my_reports(db, user)
+
+
+@router.get("/admin/reports/{report_id}/evidence")
+def download_report_evidence(
+    report_id: uuid.UUID,
+    db: DbSession,
+    admin: AdminUser,
+    storage: Storage,
+    request: Request,
+) -> Response:
+    report = db.get(Report, report_id)
+    if report is None or not report.evidence_storage_key:
+        raise NotFoundError("No safety evidence is attached to this report")
+    try:
+        content = storage.download(report.evidence_storage_key)
+    except FileNotFoundError as exc:
+        raise NotFoundError("Safety evidence was not found") from exc
+    log_event(
+        db,
+        "SAFETY_EVIDENCE_VIEWED",
+        request=request,
+        user_id=admin.id,
+        entity_type="report",
+        entity_id=report.id,
+        description="Admin viewed a private safety-report screenshot",
+    )
+    db.commit()
+    return Response(
+        content=content,
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": 'inline; filename="safety-evidence.jpg"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/admin/reports", response_model=AdminReportPageOut)

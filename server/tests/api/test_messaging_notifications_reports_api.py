@@ -469,9 +469,68 @@ def test_settings_safety_report_creates_moderation_queue_item(client, buyer_toke
     report = created.json()
     assert report["reason"] == "HARASSMENT"
     assert report["status"] == "PENDING"
-    assert "Safety category: HARASSMENT" in report["description"]
+    assert report["safety_category"] == "HARASSMENT"
     mine = client.get(f"{API}/reports/mine", headers=headers).json()
     assert len(mine) == 1 and mine[0]["id"] == report["id"]
+
+
+def test_safety_incident_accepts_private_screenshot_and_exposes_only_admin_download(
+    client, buyer_token, make_user, college
+):
+    created = client.post(
+        f"{API}/safety/incidents",
+        data={
+            "category": "NO_SHOW_UNSAFE_MEETUP",
+            "description": "The seller threatened me at the meetup spot.",
+            "target_reference": "@seller_student",
+        },
+        files={"evidence": ("chat.png", make_image_bytes(), "image/png")},
+        headers=auth_header(buyer_token),
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["safety_category"] == "NO_SHOW_UNSAFE_MEETUP"
+    assert body["target_reference"] == "@seller_student"
+    assert body["has_evidence"] is True
+    assert body["status"] == "PENDING"
+
+    # Report evidence is private; even the reporter cannot use the moderator route.
+    private_path = f"{API}/admin/reports/{body['id']}/evidence"
+    assert client.get(private_path, headers=auth_header(buyer_token)).status_code == 403
+    make_user(
+        "+919100000019",
+        "admin_safety",
+        college_id=college.id,
+        is_admin=True,
+        full_name="Admin Safety",
+    )
+    admin_token = _login(client, "+919100000019")
+    evidence = client.get(private_path, headers=auth_header(admin_token))
+    assert evidence.status_code == 200
+    assert evidence.headers["content-type"] == "image/jpeg"
+    assert evidence.headers["cache-control"] == "no-store"
+    assert evidence.content.startswith(b"\xff\xd8")
+
+
+def test_safety_incident_rejects_invalid_screenshot(client, buyer_token):
+    response = client.post(
+        f"{API}/safety/incidents",
+        data={"category": "SCAM_FAKE_LISTING", "description": "This is a fake listing."},
+        files={"evidence": ("fake.png", b"not an image", "image/png")},
+        headers=auth_header(buyer_token),
+    )
+    assert response.status_code == 422
+
+
+def test_settings_bug_report_category_remains_compatible(client, buyer_token):
+    response = client.post(
+        f"{API}/safety/reports",
+        json={"category": "OTHER", "description": "The report form has a bug."},
+        headers=auth_header(buyer_token),
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["reason"] == "OTHER"
+    assert response.json()["safety_category"] == "OTHER"
 
 
 def test_settings_safety_report_validates_category_and_requires_auth(client, buyer_token):
