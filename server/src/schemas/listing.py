@@ -222,7 +222,8 @@ class PublicProfileOut(BaseModel):
     sold_listings: int = 0
     ratings_count: int = 0
     rating_average: Optional[float] = None
-    listings: list[ListingCardOut] = []
+    listings: list[ListingCardOut] = Field(default_factory=list)
+    past_listings: list[ListingCardOut] = Field(default_factory=list)
 
 
 class MyListingInsightOut(BaseModel):

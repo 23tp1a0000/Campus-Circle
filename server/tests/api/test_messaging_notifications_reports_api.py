@@ -575,6 +575,16 @@ def test_report_validation(client, seller_token, buyer_token, listing, campus, o
         == 422
     )
     assert (
+        report(
+            client,
+            buyer_token,
+            reported_user_id=str(seller.id),
+            reason="HARASSMENT",
+            description="x" * 501,
+        ).status_code
+        == 422
+    )
+    assert (
         report(client, buyer_token, listing_id=str(uuid.uuid4()), reason="SPAM").status_code == 404
     )
     assert (
@@ -587,6 +597,32 @@ def test_report_validation(client, seller_token, buyer_token, listing, campus, o
     assert (
         report(client, outsider_token, listing_id=listing["id"], reason="SPAM").status_code == 404
     )
+
+
+def test_duplicate_student_reports_are_rejected_while_the_first_is_open(
+    client, buyer_token, campus
+):
+    seller, _ = campus
+    first = report(
+        client,
+        buyer_token,
+        reported_user_id=str(seller.id),
+        reason="HARASSMENT",
+        description="Threatening messages from the seller.",
+    )
+    assert first.status_code == 201, first.text
+    assert first.json()["reported_user_id"] == str(seller.id)
+    mine = client.get(f"{API}/reports/mine", headers=auth_header(buyer_token)).json()
+    assert len(mine) == 1 and mine[0]["id"] == first.json()["id"]
+    repeated = report(
+        client,
+        buyer_token,
+        reported_user_id=str(seller.id),
+        reason="SCAM",
+        description="A second report while the first is being reviewed.",
+    )
+    assert repeated.status_code == 409
+    assert repeated.json()["detail"]["code"] == "already_reported"
 
 
 def test_admin_moderation_requires_admin_and_can_remove_the_listing(
