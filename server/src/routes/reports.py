@@ -2,6 +2,8 @@ import uuid
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 
 from src.core.dependencies import AdminUser, CurrentUser, DbSession
 from src.core.exceptions import NotFoundError
@@ -76,12 +78,28 @@ def create_safety_report(
     dependencies=[Depends(report_limiter)],
 )
 def create_safety_incident(
-    payload: Annotated[SafetyReportCreateRequest, Form()],
     db: DbSession,
     user: CurrentUser,
     storage: Storage,
+    category: Annotated[
+        str,
+        Form(
+            pattern="^(SCAM|SCAM_FAKE_LISTING|FAKE_LISTING|HARASSMENT|PROHIBITED_ITEM|BUG|OTHER|NO_SHOW_UNSAFE_MEETUP)$"
+        ),
+    ],
+    description: Annotated[str, Form(min_length=8, max_length=1000)],
+    target_reference: Annotated[str | None, Form(max_length=300)] = None,
     evidence: UploadFile | None = File(default=None),
 ) -> ReportOut:
+    try:
+        payload = SafetyReportCreateRequest(
+            category=category,
+            description=description.strip(),
+            target_reference=target_reference,
+        )
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+
     incident_id = uuid.uuid4()
     evidence_key = None
     report = Report(
