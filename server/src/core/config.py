@@ -5,10 +5,12 @@ Never hard-code secrets here.
 """
 
 from functools import lru_cache
-from typing import List
+from typing import List, Literal, cast
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+CookieSameSite = Literal["lax", "strict", "none"]
 
 
 class Settings(BaseSettings):
@@ -95,6 +97,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.APP_ENV.lower() == "production"
+
+    @property
+    def auth_cookie_samesite(self) -> CookieSameSite:
+        return cast(CookieSameSite, self.AUTH_COOKIE_SAMESITE.lower())
 
     def validate_runtime(self) -> None:
         """Fail fast on configuration that would make tokens forgeable."""

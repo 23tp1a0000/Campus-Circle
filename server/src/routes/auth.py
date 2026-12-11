@@ -143,7 +143,7 @@ def csrf_token(response: Response) -> dict[str, int | str]:
         max_age=3600,
         httponly=True,
         secure=settings.is_production,
-        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        samesite=settings.auth_cookie_samesite,
         path="/",
     )
     response.headers["Cache-Control"] = "no-store"
@@ -161,7 +161,7 @@ def login(
         max_age=expires_in,
         httponly=True,
         secure=settings.is_production,
-        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        samesite=settings.auth_cookie_samesite,
         path=settings.API_V1_PREFIX,
     )
     response.headers["Cache-Control"] = "no-store"
@@ -176,14 +176,14 @@ def logout(ctx: AuthCtx, db: DbSession, request: Request, response: Response) ->
         path=settings.API_V1_PREFIX,
         secure=settings.is_production,
         httponly=True,
-        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        samesite=settings.auth_cookie_samesite,
     )
     response.delete_cookie(
         CSRF_COOKIE,
         path="/",
         secure=settings.is_production,
         httponly=True,
-        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        samesite=settings.auth_cookie_samesite,
     )
     response.status_code = status.HTTP_204_NO_CONTENT
     response.body = b""
