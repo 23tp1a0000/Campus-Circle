@@ -24,7 +24,9 @@ def buyer_token(client, buyer):
         "/api/v1/auth/login", json={"phone": "+919100000001", "password": STRONG_PASSWORD}
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["access_token"]
+    token = resp.cookies.get("cc_access_token")
+    client.cookies.delete("cc_access_token")
+    return token
 
 
 @pytest.fixture

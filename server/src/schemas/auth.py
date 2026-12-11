@@ -103,9 +103,10 @@ class LoginRequest(_Strict):
         return normalize_indian_phone(value)
 
 
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+class LoginResponse(BaseModel):
+    """Non-sensitive login metadata; the access token is delivered only by cookie."""
+
+    message: str = "Login successful."
     expires_in: int
 
 

@@ -17,7 +17,9 @@ API = "/api/v1"
 def _login(client, phone):
     resp = client.post(f"{API}/auth/login", json={"phone": phone, "password": STRONG_PASSWORD})
     assert resp.status_code == 200, resp.text
-    return resp.json()["access_token"]
+    token = resp.cookies.get("cc_access_token")
+    client.cookies.delete("cc_access_token")
+    return token
 
 
 @pytest.fixture

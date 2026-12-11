@@ -44,8 +44,8 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const result = await loginRequest(`+91${phone}`, password);
-      login(result.access_token);
+      await loginRequest(`+91${phone}`, password);
+      login();
       await refreshCurrentUser();
       const next = safeNextPath(searchParams.get('next'));
       navigate(next || APP_HOME, { replace: true });

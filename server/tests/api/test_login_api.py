@@ -23,14 +23,16 @@ def test_valid_login_issues_jwt_and_session(registered, db):
     response = registered.login()
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"access_token", "token_type", "expires_in"}
-    assert (
-        body["token_type"] == "bearer"
-        and body["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
-    )
+    assert set(body) == {"message", "expires_in"}
+    assert "access_token" not in body
+    assert body["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    token = response.cookies.get("cc_access_token")
+    assert token
+    cookie = response.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie and "path=/api/v1" in cookie
 
     user = db.execute(select(User)).scalar_one()
-    claims = decode_access_token(body["access_token"])
+    claims = decode_access_token(token)
     assert claims is not None
     assert claims["sub"] == str(user.id) and claims["type"] == "access" and "exp" in claims
 
@@ -42,8 +44,38 @@ def test_valid_login_issues_jwt_and_session(registered, db):
     assert user.last_login_at is not None
 
 
+def test_cookie_session_requires_csrf_and_can_logout(registered):
+    login = registered.login()
+    token = login.cookies.get("cc_access_token")
+    assert token and "access_token" not in login.json()
+    registered.client.cookies.set("cc_access_token", token, path=settings.API_V1_PREFIX)
+
+    # The HttpOnly cookie restores authentication, but state changes require the
+    # independently-issued double-submit token.
+    assert registered.client.get("/api/v1/users/me").status_code == 200
+    denied = registered.client.post("/api/v1/auth/logout")
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["code"] == "csrf_invalid"
+
+    csrf = registered.client.get("/api/v1/auth/csrf")
+    assert csrf.status_code == 200
+    token = csrf.json()["csrf_token"]
+    assert (
+        registered.client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": token}).status_code
+        == 204
+    )
+    assert registered.client.get("/api/v1/users/me").status_code == 401
+
+
+def test_production_login_cookie_is_secure(registered, monkeypatch):
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    response = registered.login()
+    assert response.status_code == 200
+    assert "secure" in response.headers["set-cookie"].lower()
+
+
 def test_raw_token_is_never_stored_in_the_database(registered, db):
-    token = registered.login().json()["access_token"]
+    token = registered.access_token()
     claims = decode_access_token(token)
     assert claims is not None
     row = db.execute(text("SELECT token_hash, device_info, ip_address FROM login_sessions")).one()
@@ -55,7 +87,7 @@ def test_login_response_and_profile_never_expose_secrets(registered):
     login = registered.login()
     assert "password" not in login.text and "$argon2" not in login.text
     me = registered.client.get(
-        "/api/v1/users/me", headers=auth_header(login.json()["access_token"])
+        "/api/v1/users/me", headers=auth_header(login.cookies.get("cc_access_token"))
     )
     assert me.status_code == 200
     # The hall ticket number is a deliberate exception: /users/me is the

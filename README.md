@@ -12,6 +12,11 @@ React Frontend → FastAPI API → Service/Business Layer → SQLAlchemy ORM →
 Uploaded media: FastAPI → StorageService → Local Storage (dev) / AWS S3 (prod)
 ```
 
+Browser authentication uses an HttpOnly session cookie, CSRF validation and
+server-side session revocation; the JWT is not returned to the SPA or persisted
+in browser storage. See `docs/authentication.md` and `docs/security.md` for the
+current security model and `docs/project-status.md` for verified feature scope.
+
 ## Repository layout
 
 ```

@@ -1,28 +1,49 @@
 import axios from 'axios';
-import { getAccessToken } from '../utils/storage';
+import { clearLegacyAccessToken } from '../utils/storage';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  timeout: 15000,
+});
 
-const api = axios.create({ baseURL: API_BASE_URL });
+let csrfToken = null;
+let csrfTokenExpiresAt = 0;
+let csrfPromise = null;
 
-// Attach the signed-in user's access token by default. A call that needs a
-// registration or password-reset token instead passes its own Authorization
-// header explicitly, which always wins (see authService.js).
-api.interceptors.request.use((config) => {
-  if (!config.headers?.Authorization) {
-    const token = getAccessToken();
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+export function clearCsrfToken() {
+  csrfToken = null;
+  csrfTokenExpiresAt = 0;
+}
+
+export function ensureCsrfToken() {
+  if (csrfToken && Date.now() < csrfTokenExpiresAt - 30000) return Promise.resolve(csrfToken);
+  if (!csrfPromise) {
+    csrfPromise = api.get('/auth/csrf').then((response) => {
+      csrfToken = response.data.csrf_token;
+      csrfTokenExpiresAt = Date.now() + (response.data.expires_in || 3600) * 1000;
+      return csrfToken;
+    }).finally(() => { csrfPromise = null; });
+  }
+  return csrfPromise;
+}
+
+// Remove only the obsolete JWT key. Other unrelated UI preferences remain intact.
+clearLegacyAccessToken();
+
+api.interceptors.request.use(async (config) => {
+  const method = (config.method || 'get').toLowerCase();
+  const unsafe = !['get', 'head', 'options', 'trace'].includes(method);
+  const hasExplicitBearer = Boolean(config.headers?.Authorization || config.headers?.authorization);
+  if (unsafe && !hasExplicitBearer) await ensureCsrfToken();
+  if (unsafe && csrfToken && !hasExplicitBearer) {
+    config.headers = config.headers || {};
+    config.headers['X-CSRF-Token'] = csrfToken;
   }
   return config;
 });
 
-// Authentication is intentionally explicit: only the user pressing "Log out"
-// will clear the stored token. This prevents navigation to Safety/Help/Support
-// pages from silently signing the user out because of a transient 401 from a
-// protected API or an unrelated backend response.
 api.interceptors.response.use(
   (response) => response,
   (error) => Promise.reject(error)

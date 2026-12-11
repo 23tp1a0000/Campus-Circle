@@ -36,8 +36,20 @@ The frontend never sets `is_verified`, `verification_status`, `user_id`,
 
 `POST /auth/login` checks the phone+password with Argon2
 (`src/core/security.py`), and on success creates a `login_sessions` row (only
-`token_hash = SHA-256(jti)` is stored — never the raw JWT) and returns an
-access token (`type=access`, `sub=user_id`, `sid=session_id`, `jti=...`).
+`token_hash = SHA-256(jti)` is stored — never the raw JWT). The access JWT
+(`type=access`, `sub=user_id`, `sid=session_id`, `jti=...`) is set only as an
+`HttpOnly` cookie (`cc_access_token` by default); it is not included in the JSON
+response and is never persisted in browser storage. The cookie is scoped to the
+versioned API path, uses `SameSite=Lax` by default, is `Secure` in production,
+and expires with the access token. Configure `AUTH_COOKIE_SAMESITE=None` only
+for a genuinely cross-site frontend/API deployment over HTTPS.
+
+The browser establishes state through `GET /users/me` during app bootstrap.
+The server validates the signature and the associated unrevoked login session
+on every protected request. Authorization bearer headers remain supported for
+non-browser API clients and explicit registration/password-reset purpose
+tokens; they are not sourced from browser storage.
+
 A wrong password and an unregistered phone return the identical
 `401 {"code": "invalid_credentials", ...}` response, in constant time either
 way, so a phone number's registration status can't be enumerated. Failed
@@ -47,7 +59,21 @@ the phone itself) and lock out after `LOGIN_MAX_FAILED_ATTEMPTS` for
 account.
 
 `POST /auth/logout` revokes the specific `login_sessions` row server-side
-(`revoked_at`), so the token stops working immediately, not just on the client.
+(`revoked_at`) and expires the access and CSRF cookies. A revoked token stops
+working immediately, not just on the client.
+
+## Browser cookie and CSRF controls
+
+The SPA uses Axios `withCredentials` and has no access to the JWT value. Before
+login and during session bootstrap it calls `GET /auth/csrf`, which issues a
+short-lived, HttpOnly CSRF cookie and returns the matching random token in the
+response body. The SPA holds that CSRF value in memory and sends it as
+`X-CSRF-Token` on unsafe requests. The API compares the header with the cookie
+using constant-time comparison. Unsafe browser requests with an untrusted
+`Origin` are rejected. Missing or mismatched CSRF values are rejected for
+cookie-authenticated state changes; bearer-token integrations retain explicit
+header-based authentication. Requests without an Origin are allowed for
+non-browser clients, which must protect credentials and use HTTPS in production.
 
 ## Password reset
 
@@ -65,7 +91,7 @@ a reset.
 
 | Token | Claims | Accepted by |
 |---|---|---|
-| Access | `sub`=user id, `sid`=session id, `jti` | Protected APIs (`/users/me`, `/auth/logout`, `/admin/*`) |
+| Access | `sub`=user id, `sid`=session id, `jti`; HttpOnly cookie in browsers | Protected APIs (`/users/me`, `/auth/logout`, `/admin/*`) |
 | Registration | `sub`=registration session id, `phone` | `/auth/register/*` only |
 | Password reset | `sub`=user id, `oid`=otp id, `phone` | `/auth/password-reset/complete` only |
 

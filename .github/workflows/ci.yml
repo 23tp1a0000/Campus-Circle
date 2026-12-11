@@ -57,7 +57,27 @@ jobs:
       - name: Run tests
         run: |
           cd server
-          pytest -q
+          if pytest -q > pytest-output.txt 2>&1; then
+            cat pytest-output.txt
+          else
+            test_status=$?
+            cat pytest-output.txt
+            python - <<'PY'
+          from pathlib import Path
+          import os
+
+          lines = Path("pytest-output.txt").read_text(errors="replace").splitlines()
+          detail = "\n".join(lines[-80:])
+          for source, escaped in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
+              detail = detail.replace(source, escaped)
+          print(f"::error title=Pytest failure details::{detail}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("### Backend pytest failure details\n\n```text\n")
+              summary.write("\n".join(lines[-80:]))
+              summary.write("\n```\n")
+          PY
+            exit "$test_status"
+          fi
 
   frontend:
     runs-on: ubuntu-latest

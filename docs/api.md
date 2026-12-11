@@ -14,8 +14,9 @@ see `server/src/routes/`.
 | POST | /auth/register/id-card | registration token | Upload college-ID photo (multipart) |
 | DELETE | /auth/register/id-card | registration token | Remove the uploaded photo |
 | POST | /auth/register | registration token | Creates the account (full_name, hall_ticket_number, college_id, password, confirm_password) |
-| POST | /auth/login | none | phone + password -> access token |
-| POST | /auth/logout | access token | Revokes the current session |
+| GET | /auth/csrf | none | Browser bootstrap: returns a short-lived CSRF value and sets its HttpOnly cookie |
+| POST | /auth/login | none | phone + password -> non-sensitive metadata; access JWT is set in an HttpOnly cookie, not returned in JSON |
+| POST | /auth/logout | cookie + CSRF header (or explicit bearer client) | Revokes the current session and expires auth cookies |
 | POST | /auth/password-reset/send-otp | none | Always returns a generic message |
 | POST | /auth/password-reset/verify-otp | none | Returns a reset token |
 | POST | /auth/password-reset/complete | reset token | Sets new password, revokes all sessions |

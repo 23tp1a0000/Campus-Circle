@@ -1,4 +1,6 @@
-import api, { withBearer } from './api';
+import api, { ensureCsrfToken, withBearer } from './api';
+
+export { ensureCsrfToken };
 
 // ---------------------------- Registration ---------------------------- //
 export const sendRegistrationOtp = (phone) =>
@@ -29,8 +31,10 @@ export const completeRegistration = (registrationToken, payload) =>
   api.post('/auth/register', payload, withBearer(registrationToken)).then((r) => r.data);
 
 // ------------------------------- Login --------------------------------- //
-export const login = (phone, password) =>
-  api.post('/auth/login', { phone, password }).then((r) => r.data);
+export const login = async (phone, password) => {
+  await ensureCsrfToken();
+  return api.post('/auth/login', { phone, password }).then((r) => r.data);
+};
 
 export const logout = () => api.post('/auth/logout').then((r) => r.data);
 

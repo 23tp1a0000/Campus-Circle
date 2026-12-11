@@ -42,12 +42,15 @@
   should also send `Content-Security-Policy: frame-ancestors 'none'` (and
   `X-Frame-Options: DENY`) as response headers. Endpoints under `/api/v1/auth`,
   `/api/v1/users/me` and `/api/v1/admin` also send `Cache-Control: no-store`.
-- **Access-token storage**: the post-login JWT is kept in `localStorage` so the
-  session survives reloads. The production SPA CSP reduces the risk of script
-  injection and token exfiltration, but CSP cannot fully prevent XSS or protect
-  a token after malicious script executes. For higher assurance, migrate to an
-  `HttpOnly` + `Secure` + `SameSite` cookie (or a short-lived access token plus
-  a refresh token).
+- **Access-token storage**: browser login returns no JWT in JSON. The access
+  token is held in a server-validated `HttpOnly` cookie, `Secure` in production,
+  with a configured SameSite policy and API-only path. Axios uses credentialed
+  requests; the SPA only restores identity through the authenticated profile
+  endpoint. The old `cc_access_token` localStorage entry is removed at startup
+  without deleting unrelated UI preferences. Unsafe cookie-authenticated
+  requests require an in-memory double-submit CSRF header matching the HttpOnly
+  CSRF cookie, and supplied Origin headers must be allow-listed. CSP remains
+  useful defense in depth but is not a replacement for XSS prevention.
 - **Proxy / rate-limit source IP**: `TRUST_PROXY_HEADERS` is off by default;
   turn it on only behind a trusted reverse proxy that strips any inbound
   `X-Forwarded-For`, otherwise clients can spoof their rate-limit identity.
@@ -55,6 +58,12 @@
   default/short `SECRET_KEY` (`Settings.validate_runtime`).
 - **No secrets committed**: `.env` is git-ignored; `.env.example` has
   placeholders only.
+- **Dependency audit (2026-12-11)**: `npm audit --omit=dev` remains non-zero
+  after applying non-breaking audit fixes: two React Router advisories remain
+  (one moderate and one high, through the currently pinned React Router 6
+  major). `npm audit fix --force` proposes React Router 7, a breaking major
+  upgrade, so it was not applied without a compatibility migration and tests.
+  Backend dependency auditing was not run in this verification.
 - **Logging/audit**: `audit_logs` and application logs never record
   passwords, OTPs, raw tokens or secrets — validation-error responses also
   never echo back a submitted password/OTP.
