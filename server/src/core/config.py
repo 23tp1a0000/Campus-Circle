@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "CHANGE_ME"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 720
     JWT_ALGORITHM: str = "HS256"
+    AUTH_COOKIE_NAME: str = "cc_access_token"
+    AUTH_COOKIE_SAMESITE: str = "lax"
     # Short-lived, purpose-limited tokens (never accepted by protected APIs).
     REGISTRATION_TOKEN_EXPIRE_MINUTES: int = 30
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 10
@@ -101,6 +103,37 @@ class Settings(BaseSettings):
                 "SECRET_KEY must be set to a random value of at least 32 characters "
                 "when APP_ENV=production."
             )
+        if self.AUTH_COOKIE_SAMESITE.lower() not in {"lax", "strict", "none"}:
+            raise RuntimeError("AUTH_COOKIE_SAMESITE must be lax, strict, or none.")
+        if self.AUTH_COOKIE_SAMESITE.lower() == "none" and not self.is_production:
+            raise RuntimeError("SameSite=None authentication cookies require production HTTPS.")
+        provider = self.OTP_PROVIDER.lower()
+        if provider not in {"development", "twilio"}:
+            raise RuntimeError(f"Unsupported OTP_PROVIDER '{self.OTP_PROVIDER}'.")
+        if self.is_production and provider == "development":
+            raise RuntimeError("OTP_PROVIDER=development is forbidden when APP_ENV=production.")
+        if self.is_production and provider == "twilio":
+            missing = [
+                key
+                for key, value in (
+                    ("TWILIO_ACCOUNT_SID", self.TWILIO_ACCOUNT_SID),
+                    ("TWILIO_AUTH_TOKEN", self.TWILIO_AUTH_TOKEN),
+                )
+                if not value
+            ]
+            if not (self.TWILIO_FROM_NUMBER or self.TWILIO_MESSAGING_SERVICE_SID):
+                missing.append("TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID")
+            if missing:
+                raise RuntimeError("Twilio OTP configuration is incomplete: " + ", ".join(missing))
+        if self.is_production:
+            if not self.SMTP_HOST or not self.SMTP_FROM_EMAIL:
+                raise RuntimeError(
+                    "SMTP_HOST and SMTP_FROM_EMAIL are required in production for email OTP."
+                )
+            if bool(self.SMTP_USERNAME) != bool(self.SMTP_PASSWORD):
+                raise RuntimeError("SMTP_USERNAME and SMTP_PASSWORD must be configured together.")
+            if self.SMTP_USE_SSL and self.SMTP_USE_TLS:
+                raise RuntimeError("Configure either SMTP_USE_SSL or SMTP_USE_TLS, not both.")
 
     @property
     def cors_origins_list(self) -> List[str]:

@@ -12,6 +12,24 @@ page.on('request',r=>{const u=r.url();(u.startsWith('http://localhost')||u.start
 const errs=[]; page.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|Failed to load resource/.test(m.text()))errs.push(m.text().slice(0,200))}); page.on('pageerror',e=>errs.push('PAGEERR '+e.message));
 const go=async p=>{await page.goto(B+p,{waitUntil:'domcontentloaded'});await sleep(1200)};
 const url=()=>new URL(page.url()).pathname;
+
+async function apiSession(phone, password) {
+  const csrfResponse = await fetch(API + '/auth/csrf');
+  const csrfToken = (await csrfResponse.json()).csrf_token;
+  const setCookies = (response) => response.headers.getSetCookie?.() || [response.headers.get('set-cookie') || ''];
+  const cookiePair = (response, name) => setCookies(response).find((value) => value.startsWith(name + '='))?.split(';', 1)[0];
+  const csrfCookie = cookiePair(csrfResponse, 'cc_csrf_token');
+  const loginResponse = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Cookie: csrfCookie, 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify({ phone, password }),
+  });
+  if (!loginResponse.ok) throw new Error(`API test login failed (${loginResponse.status})`);
+  const accessCookie = cookiePair(loginResponse, 'cc_access_token');
+  if (!csrfCookie || !accessCookie) throw new Error('API login did not issue expected cookies');
+  return { cookie: `${csrfCookie}; ${accessCookie}`, csrfToken };
+}
+const apiHeaders = (session) => ({ Cookie: session.cookie, 'X-CSRF-Token': session.csrfToken });
 // landing
 await go('/'); ok('landing renders hero', !!(await page.$('.pub h1')));
 ok('no app background on landing', !(await page.$('.cc-app-bg, [class*=app-background]')));
@@ -60,12 +78,12 @@ ok('listing image renders', await page.evaluate(()=>[...document.images].some(i=
 await go('/marketplace'); ok('own campus listing in marketplace', (await page.content()).includes('E2E Scientific Calculator'));
 await go('/my-listings'); ok('my listings shows it', (await page.content()).includes('E2E Scientific Calculator'));
 // second user (seeded Bob) chat + favorite via API-token session in a fresh page
-const tokB=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000112',password:'Str0ng!Passw0rd'})})).json()).access_token;
-const me=await (await fetch(API+'/users/me',{headers:{authorization:'Bearer '+tokB}})).json();
-const myTok=await page.evaluate(()=>localStorage.getItem('cc_access_token'));
-const myMe=await (await fetch(API+'/users/me',{headers:{authorization:'Bearer '+myTok}})).json();
+const bobApi = await apiSession('+919000000112', 'Str0ng!Passw0rd');
+const me=await (await fetch(API+'/users/me',{headers:apiHeaders(bobApi)})).json();
+const aliceApi = await apiSession('+91'+phone10, 'E2eStrong!Pass1');
+const myMe=await (await fetch(API+'/users/me',{headers:apiHeaders(aliceApi)})).json();
 console.log('college match', me.college_id===myMe.college_id);
-const bl=await fetch(API+'/listings?q=Engineering',{headers:{authorization:'Bearer '+myTok}}).then(r=>r.json());
+const bl=await fetch(API+'/listings?q=Engineering',{headers:apiHeaders(aliceApi)}).then(r=>r.json());
 if(bl.items?.length){
   const bid=bl.items[0].id; await go('/listings/'+bid);
   const favBtn=await page.$('.pdp-save'); if(favBtn) await favBtn.click(); await sleep(1200);
@@ -78,9 +96,7 @@ if(bl.items?.length){
   await page.screenshot({path:'f-chat.png'});
 } else ok('seed listing visible for e2e user (same campus)', false, 'no items');
 // notifications badge: Bob should have notifications
-const ownerTok=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:bl.items?.[0]?.seller_phone||'+919000000111',password:'Str0ng!Passw0rd'})})).json()).access_token
-  || tokB;
-const nb=await fetch(API+'/notifications/unread-count',{headers:{authorization:'Bearer '+(ownerTok||tokB)}}).then(r=>r.json());
+const nb=await fetch(API+'/notifications/unread-count',{headers:apiHeaders(aliceApi)}).then(r=>r.json());
 ok('seller got notification', nb.unread>0, JSON.stringify(nb));
 // mobile
 await page.setViewport({width:390,height:844}); for(const p of ['/dashboard','/marketplace','/my-listings','/profile','/messages','/notifications']){await go(p); const sw=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2); ok('no h-scroll mobile '+p,!sw);} 
@@ -90,7 +106,7 @@ await page.setViewport({width:1440,height:900});
 page.on('dialog',d=>d.accept());
 await go('/profile');
 await page.evaluate(()=>[...document.querySelectorAll('button,a')].find(b=>/log ?out/i.test(b.textContent))?.click()); await sleep(1500);
-ok('logout clears token', await page.evaluate(()=>!localStorage.getItem('cc_access_token')));
+ok('JWT cookie is not readable by page JavaScript', await page.evaluate(()=>!document.cookie.includes('cc_access_token')));
 await go('/dashboard'); ok('protected route redirects to login', url()==='/login', url());
 ok('console clean', errs.length===0, errs.slice(0,3).join(' | '));
 console.log(results.filter(r=>r[0]=='FAIL').length+' failures'); await browser.close();

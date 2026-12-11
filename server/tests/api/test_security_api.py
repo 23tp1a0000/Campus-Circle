@@ -186,7 +186,16 @@ def test_production_rejects_a_weak_secret_key():
         Settings(APP_ENV="production", SECRET_KEY="CHANGE_ME").validate_runtime()
     with pytest.raises(RuntimeError):
         Settings(APP_ENV="production", SECRET_KEY="short").validate_runtime()
-    Settings(APP_ENV="production", SECRET_KEY="x" * 40).validate_runtime()
+    Settings(
+        APP_ENV="production",
+        SECRET_KEY="x" * 40,
+        OTP_PROVIDER="twilio",
+        TWILIO_ACCOUNT_SID="AC-test",
+        TWILIO_AUTH_TOKEN="test-token",
+        TWILIO_FROM_NUMBER="+15005550006",
+        SMTP_HOST="smtp.example.test",
+        SMTP_FROM_EMAIL="noreply@example.test",
+    ).validate_runtime()
 
 
 def test_default_seed_never_creates_fictional_colleges(db, monkeypatch):

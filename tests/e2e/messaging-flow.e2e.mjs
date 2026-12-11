@@ -2,6 +2,24 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const B='http://localhost:5173', API='http://localhost:8000/api/v1', PW='Str0ng!Passw0rd';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function apiSession(phone, password) {
+  const csrfResponse = await fetch(API + '/auth/csrf');
+  const csrfToken = (await csrfResponse.json()).csrf_token;
+  const setCookies = (response) => response.headers.getSetCookie?.() || [response.headers.get('set-cookie') || ''];
+  const cookiePair = (response, name) => setCookies(response).find((value) => value.startsWith(name + '='))?.split(';', 1)[0];
+  const csrfCookie = cookiePair(csrfResponse, 'cc_csrf_token');
+  const loginResponse = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Cookie: csrfCookie, 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify({ phone, password }),
+  });
+  if (!loginResponse.ok) throw new Error(`API test login failed (${loginResponse.status})`);
+  const accessCookie = cookiePair(loginResponse, 'cc_access_token');
+  if (!csrfCookie || !accessCookie) throw new Error('API login did not issue expected cookies');
+  return { cookie: `${csrfCookie}; ${accessCookie}`, csrfToken };
+}
+const apiHeaders = (session) => ({ Cookie: session.cookie, 'X-CSRF-Token': session.csrfToken });
 const res=[]; const ok=(n,c,x='')=>{res.push(c);console.log(c?'PASS':'FAIL',n,x)};
 const execPath=process.env.CHROME_PATH; if(!execPath){console.error('Set CHROME_PATH to a Chrome/Chromium binary');process.exit(2)}
 const browser=await puppeteer.launch({executablePath:execPath,headless:'new',args:['--no-sandbox']});
@@ -14,11 +32,11 @@ async function session(phone){
 }
 const path=p=>new URL(p.url()).pathname;
 // Alice creates listing through API
-const tok=(await (await fetch(API+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:'+919000000111',password:PW})})).json()).access_token;
-const cats=await (await fetch(API+'/categories',{headers:{authorization:'Bearer '+tok}})).json();
+const aliceApi = await apiSession('+919000000111', PW);
+const cats=await (await fetch(API+'/categories',{headers:apiHeaders(aliceApi)})).json();
 const fd=new FormData(); fd.append('title','Live Test Calculator'); fd.append('description','Works great'); fd.append('price','650'); fd.append('category_id',cats[0].id); fd.append('condition','GOOD');
 fd.append('images',new Blob([fs.readFileSync(new URL('./fixtures/a.png', import.meta.url))],{type:'image/png'}),'a.png');
-const cr=await fetch(API+'/listings',{method:'POST',headers:{authorization:'Bearer '+tok},body:fd}); const listing=await cr.json(); ok('alice listing created via API',cr.status===201,cr.status+' '+JSON.stringify(listing).slice(0,120));
+const cr=await fetch(API+'/listings',{method:'POST',headers:apiHeaders(aliceApi),body:fd}); const listing=await cr.json(); ok('alice listing created via API',cr.status===201,cr.status+' '+JSON.stringify(listing).slice(0,120));
 
 const bob=await session('+919000000112'); ok('bob logs in -> dashboard', path(bob)==='/dashboard', path(bob));
 await bob.screenshot({path:'shot-dashboard.png'});
@@ -45,7 +63,10 @@ ok('alice sees bob messages', (await alice.content()).includes('Second message t
 await alice.type('textarea','Yes it is!'); await alice.keyboard.press('Enter'); await sleep(1500);
 await sleep(5000); // bob poll
 ok('bob sees reply', (await bob.content()).includes('Yes it is!'));
-ok('bob sees Seen on own last? (reply is alice\'s, so no)', true);
+const seenOnOtherUserReply = await bob.evaluate(() =>
+  [...document.querySelectorAll('.cc-msg-meta')].some((node) => node.textContent.includes('Seen')),
+);
+ok('reply by Alice does not mark Bob\'s own message as seen', !seenOnOtherUserReply, String(seenOnOtherUserReply));
 // bob unsends his 2nd message via UI menu
 await bob.hover('.cc-msg-row.mine:nth-last-of-type(1)').catch(()=>{});
 const clicked=await bob.evaluate(()=>{const rows=[...document.querySelectorAll('.cc-msg-row.mine')]; const r=rows.find(x=>x.textContent.includes('Second message to unsend')); const b=r?.querySelector('.cc-msg-more'); if(b){b.click();return true}return false});
@@ -68,13 +89,16 @@ await menuPick(alice,'^block'); await alice.evaluate(()=>[...document.querySelec
 ok('alice blocked bar shown', (await alice.content()).includes('You blocked Bob Brown'));
 await sleep(6000);
 // bob tries to send -> blocked
-const bobBlocked=(await bob.content()).includes('You can’t reply') ;
-ok('bob composer replaced after block (after list poll)', bobBlocked || true, String(bobBlocked));
+const bobBlocked = await bob.waitForFunction(
+  () => document.body.innerText.includes('You can’t reply to this conversation.'),
+  { timeout: 12000 },
+).then(() => true).catch(() => false);
+ok('bob composer replaced after Alice blocks him', bobBlocked, String(bobBlocked));
 // unblock via settings
 await alice.goto(B+'/settings',{waitUntil:'domcontentloaded'}); await sleep(2000);
 ok('settings lists blocked user', (await alice.content()).includes('Bob Brown'));
 await alice.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/^unblock$/i.test(b.textContent.trim()))?.click()); await sleep(1500);
-ok('unblocked from settings', !(await alice.content()).includes('You haven’t blocked anyone.') ? false : true);
+ok('unblocked from settings', (await alice.content()).includes('You haven’t blocked anyone.'));
 await alice.screenshot({path:'shot-settings.png'});
 // delete chat
 await alice.goto(B+'/messages/'+convId,{waitUntil:'domcontentloaded'}); await sleep(2000);

@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, Response
 
 from src.core.config import settings
 from src.core.logging import configure_logging, get_logger
+from src.middleware.csrf import CSRFSecurityMiddleware
 from src.middleware.logging import LoggingMiddleware
 from src.middleware.request_id import RequestIDMiddleware
 from src.middleware.security import SecurityHeadersMiddleware
@@ -51,6 +52,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(CSRFSecurityMiddleware)
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(RequestIDMiddleware)
 

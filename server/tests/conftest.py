@@ -242,7 +242,9 @@ class Flow:
     def access_token(self, phone=TEST_PHONE, password=STRONG_PASSWORD) -> str:
         response = self.login(phone, password)
         assert response.status_code == 200, response.text
-        return response.json()["access_token"]
+        token = response.cookies.get("cc_access_token")
+        assert token, "login must set the HttpOnly access cookie"
+        return token
 
 
 @pytest.fixture

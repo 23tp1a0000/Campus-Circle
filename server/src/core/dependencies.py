@@ -13,9 +13,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Optional
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
+from src.core.config import settings
 from src.core.database import get_db
 from src.core.exceptions import ForbiddenError, UnauthorizedError
 from src.core.security import (
@@ -56,10 +57,20 @@ class AuthContext:
 
 
 def get_auth_context(
+    request: Request,
     db: DbSession,
     authorization: Annotated[str | None, Header()] = None,
 ) -> AuthContext:
-    token = _bearer_token(authorization)
+    # Bearer authentication remains supported for API clients and the existing
+    # purpose-limited onboarding/reset flows. Browser sessions use only the
+    # HttpOnly access cookie; JavaScript never needs access to the JWT.
+    token = (
+        _bearer_token(authorization)
+        if authorization
+        else request.cookies.get(settings.AUTH_COOKIE_NAME, "")
+    )
+    if not token:
+        raise UnauthorizedError("Authentication required")
     payload = decode_access_token(token)
     if not payload:
         raise UnauthorizedError("Invalid or expired token")

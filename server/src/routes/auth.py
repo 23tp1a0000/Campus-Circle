@@ -3,6 +3,7 @@ Authentication routes: registration (mobile -> OTP -> ID upload -> account),
 login/logout and password reset. Business rules live in src/services.
 """
 
+import secrets
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -19,9 +20,11 @@ from src.core.rate_limit import (
     send_otp_limiter,
     verify_otp_limiter,
 )
+from src.middleware.csrf import CSRF_COOKIE
 from src.schemas.auth import (
     IdCardUploadResponse,
     LoginRequest,
+    LoginResponse,
     MessageResponse,
     PasswordResetCompleteRequest,
     PasswordResetTokenResponse,
@@ -32,7 +35,6 @@ from src.schemas.auth import (
     RegistrationTokenResponse,
     SendOTPRequest,
     SendOTPResponse,
-    TokenResponse,
     VerifyOTPRequest,
 )
 from src.services import auth_service
@@ -131,16 +133,61 @@ def register(
 
 
 # ---------------------------- login / logout ------------------------------ #
-@router.post("/login", response_model=TokenResponse, dependencies=[Depends(login_limiter)])
-def login(payload: LoginRequest, db: DbSession, request: Request) -> TokenResponse:
+@router.get("/csrf", include_in_schema=False)
+def csrf_token(response: Response) -> dict[str, int | str]:
+    """Issue a session-independent double-submit token for browser clients."""
+    token = secrets.token_urlsafe(32)
+    response.set_cookie(
+        CSRF_COOKIE,
+        token,
+        max_age=3600,
+        httponly=True,
+        secure=settings.is_production,
+        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        path="/",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return {"csrf_token": token, "expires_in": 3600}
+
+
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(login_limiter)])
+def login(
+    payload: LoginRequest, db: DbSession, request: Request, response: Response
+) -> LoginResponse:
     token, expires_in = auth_service.login(db, payload.phone, payload.password, request)
-    return TokenResponse(access_token=token, expires_in=expires_in)
+    response.set_cookie(
+        settings.AUTH_COOKIE_NAME,
+        token,
+        max_age=expires_in,
+        httponly=True,
+        secure=settings.is_production,
+        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+        path=settings.API_V1_PREFIX,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return LoginResponse(expires_in=expires_in)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(ctx: AuthCtx, db: DbSession, request: Request) -> Response:
+def logout(ctx: AuthCtx, db: DbSession, request: Request, response: Response) -> Response:
     auth_service.logout(db, ctx, request)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.delete_cookie(
+        settings.AUTH_COOKIE_NAME,
+        path=settings.API_V1_PREFIX,
+        secure=settings.is_production,
+        httponly=True,
+        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+    )
+    response.delete_cookie(
+        CSRF_COOKIE,
+        path="/",
+        secure=settings.is_production,
+        httponly=True,
+        samesite=settings.AUTH_COOKIE_SAMESITE.lower(),
+    )
+    response.status_code = status.HTTP_204_NO_CONTENT
+    response.body = b""
+    return response
 
 
 # ----------------------------- password reset ----------------------------- #

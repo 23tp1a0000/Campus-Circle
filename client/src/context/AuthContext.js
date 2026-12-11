@@ -1,96 +1,60 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getAccessToken, setAccessToken, clearAccessToken } from '../utils/storage';
+import { clearCsrfToken } from '../services/api';
+import { ensureCsrfToken, logout as logoutRequest } from '../services/authService';
 import { getCurrentUser } from '../services/userService';
-import * as authService from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => getAccessToken());
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const refreshCurrentUser = useCallback(async () => {
-    const activeToken = getAccessToken();
-    if (!activeToken) {
-      setCurrentUser(null);
-      setToken(null);
-      setLoading(false);
-      return null;
-    }
-
+    setLoading(true);
     try {
+      await ensureCsrfToken();
       const user = await getCurrentUser();
       setCurrentUser(user);
-      setToken(activeToken);
       return user;
     } catch {
-      clearAccessToken();
       setCurrentUser(null);
-      setToken(null);
       return null;
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    refreshCurrentUser();
+  }, [refreshCurrentUser]);
 
-    const bootstrap = async () => {
-      setLoading(true);
-      try {
-        const user = await refreshCurrentUser();
-        if (!cancelled && !user) {
-          setCurrentUser(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    if (token) {
-      bootstrap();
-    } else {
-      setCurrentUser(null);
-      setLoading(false);
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token, refreshCurrentUser]);
-
-  const login = useCallback((accessToken) => {
-    setAccessToken(accessToken);
-    setToken(accessToken);
+  const login = useCallback(() => {
+    setCurrentUser(null);
     setLoading(true);
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      if (getAccessToken()) await authService.logout();
+      await ensureCsrfToken();
+      await logoutRequest();
     } catch {
-      // best-effort: proceed to clear local state regardless of server result
+      // Clear the visible session even if the server is temporarily unreachable.
+      // The server still rejects a revoked/expired cookie on subsequent requests.
     } finally {
-      clearAccessToken();
-      setToken(null);
+      clearCsrfToken();
       setCurrentUser(null);
+      setLoading(false);
     }
   }, []);
 
-  const value = useMemo(
-    () => ({
-      token,
-      isAuthenticated: Boolean(token),
-      currentUser,
-      loading,
-      login,
-      logout,
-      refreshCurrentUser,
-    }),
-    [token, currentUser, loading, login, logout, refreshCurrentUser]
-  );
+  const value = useMemo(() => ({
+    isAuthenticated: Boolean(currentUser),
+    currentUser,
+    loading,
+    login,
+    logout,
+    refreshCurrentUser,
+  }), [currentUser, loading, login, logout, refreshCurrentUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

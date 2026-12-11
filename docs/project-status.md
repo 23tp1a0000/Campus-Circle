@@ -1,34 +1,37 @@
-# Project status
+# Project status (reviewed 2026-12-11)
 
-| Phase | Status |
-|---|---|
-| Phase 0 — Foundation | **Complete** — DB, migrations, seed, FastAPI, React scaffold |
-| Phase 1 — Authentication | **Complete** — landing page, registration (mobile → OTP → student details → college-ID upload → password), login/logout with revocable sessions, OTP-based password reset. See `docs/authentication.md`. |
-| Phase 2 — Marketplace | Planned |
-| Phase 3 — Interaction | Planned |
-| Phase 4 — Extended Features | Planned |
-| Phase 5 — Moderation | Planned |
-| Phase 6 — Testing | 242 backend tests passing against real PostgreSQL (registration, login, password reset, security/token-isolation, validation, marketplace, messaging, notifications, reports). Backend lint, formatting and type checks are clean and enforced in CI. |
-| Phase 7 — Deployment | Planned |
+This status distinguishes code presence from verified end-to-end workflows. The
+repository has a substantive React/FastAPI/PostgreSQL product, but it is not yet
+verified as production-ready. Database-backed tests and E2E workflows remain
+unexecuted in the current environment.
 
-## What's real vs. what's still a placeholder
+| Feature area | Status | Evidence / gap |
+|---|---|---|
+| Registration, login, session revocation, reset | Partially implemented | Existing JWT/session/OTP flows; browser access moved to HttpOnly cookie + CSRF in this change. Database integration suite could not run here. |
+| OTP delivery | Partially implemented | Development and Twilio SMS providers exist; production development-provider fallback is rejected at startup and Twilio configuration is validated. No real provider credentials/destination were supplied, so live delivery is unverified. |
+| Student verification | Partially implemented | Private ID upload, student submission, admin endpoints and audit support exist; complete moderation workflow was not exercised here. |
+| Sale marketplace | Partially implemented | Listing creation/browse/search/detail/edit/delete, media, favorites, campus scoping are present. End-to-end verification is blocked by absent PostgreSQL/browser stack. |
+| Rental and exchange marketplace | Pending | No transaction type or rental/exchange business fields/workflows were found in the existing Listing/API/UI model. |
+| Offers and negotiations | Pending | An Offer ORM model exists, but no registered Offer API router or complete offer-management UI/workflow was found. |
+| Messaging and blocking | Partially implemented | Conversation, message, attachments, read-state and block behavior exist. The E2E test's unconditional block assertion was replaced with a timed behavioral assertion; browser run remains pending. |
+| Notifications | Partially implemented | Notification APIs/UI and preferences exist; not browser-verified in this environment. |
+| Favorites and listing management | Partially implemented | Existing APIs and screens; not browser-verified in this environment. |
+| Reviews, comments, follows | Pending / not established | Models exist, but corresponding user-facing end-to-end workflows were not found in the registered route inventory. |
+| Reporting and moderation | Partially implemented | Existing reporting/admin functionality and private evidence paths; full review/action workflow was not verified here. |
+| UI and accessibility | Partially implemented | Existing responsive React UI builds and lints; full WCAG/responsive review was not performed. |
 
-- Real: OTP generation/verification (DB-backed, hashed, rate-limited), college
-  list (from PostgreSQL, empty until colleges are imported), registration
-  transaction, password hashing, JWT session issuance/revocation, password
-  reset, private college-ID storage.
-- Requires configuration before production traffic: an actual SMS gateway.
-  `OTP_PROVIDER=development` (the default) never sends a real SMS — see
-  `docs/authentication.md` → "SMS delivery". Set `OTP_PROVIDER=twilio` and the
-  `TWILIO_*` variables to enable real delivery.
-- No real colleges are seeded by default. `python -m src.seed.seed_runner`
-  only loads categories/departments reference data. Import real institutions
-  with `python -m src.seed.import_colleges colleges.csv`. The two example
-  colleges used during development live in `src/seed/dev_seed_data.py` and are
-  only loaded with `--dev-colleges`, which refuses to run when
-  `APP_ENV=production`.
+## Current verification snapshot
 
-Update this file as implementation progresses.
+- Frontend lint: passed.
+- Frontend build: passed; Vite reports a non-fatal chunk over 500 kB.
+- Frontend unit tests: 36 passed (5 files).
+- Backend lint, formatting and Python compilation: passed.
+- Backend pytest collection: 258 tests collected.
+- Backend test execution and Alembic execution: blocked because no disposable
+  PostgreSQL `_test` database is available; the suite safely refuses to run on
+  the default `campus_circle` database. Docker/PostgreSQL binaries are absent.
+- CSRF middleware smoke checks: 3 passed without database-backed login.
+- Browser E2E and CI: not run.
 
-## Update: marketplace, chat, notifications, reports + UI redesign
-Backend (242 tests passing) and the redesigned React client (public landing/auth theme scoped under `.pub`; dark animated authenticated shell) are implemented. Browser E2E: `tests/e2e/full-flow.e2e.mjs`.
+See `docs/testing.md` for exact commands and environment limitations and
+`docs/authentication.md` for the current cookie/CSRF behavior.
