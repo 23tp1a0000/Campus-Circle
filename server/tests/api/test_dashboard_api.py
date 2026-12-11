@@ -24,7 +24,9 @@ def buyer_token(buyer, client):
         "/api/v1/auth/login", json={"phone": "+919000000001", "password": STRONG_PASSWORD}
     )
     assert resp.status_code == 200, resp.text
-    return resp.cookies.get("cc_access_token")
+    token = resp.cookies.get("cc_access_token")
+    client.cookies.delete("cc_access_token")
+    return token
 
 
 def test_dashboard_requires_authentication(client):
@@ -76,6 +78,7 @@ def test_dashboard_scopes_stats_to_users_own_college(client, db, college):
         "/api/v1/auth/login", json={"phone": "+919000000003", "password": STRONG_PASSWORD}
     )
     token = resp.cookies.get("cc_access_token")
+    client.cookies.delete("cc_access_token")
 
     body = client.get("/api/v1/dashboard", headers=auth_header(token)).json()
     assert body["campus_stats"]["has_college"] is True

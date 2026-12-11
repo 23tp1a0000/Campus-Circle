@@ -483,6 +483,7 @@ def test_user_with_no_submitted_id_gets_a_clean_not_found(make_user, client):
     )
     assert login.status_code == 200
     token = login.cookies.get("cc_access_token")
+    client.cookies.delete("cc_access_token")
     response = client.get("/api/v1/users/me/college-id", headers=auth_header(token))
     assert response.status_code == 404
 

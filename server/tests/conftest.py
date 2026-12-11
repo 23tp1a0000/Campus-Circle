@@ -237,7 +237,14 @@ class Flow:
         return token
 
     def login(self, phone=TEST_PHONE, password=STRONG_PASSWORD):
-        return self.client.post("/api/v1/auth/login", json={"phone": phone, "password": password})
+        response = self.client.post(
+            "/api/v1/auth/login", json={"phone": phone, "password": password}
+        )
+        # Most backend tests deliberately authenticate via an explicit Bearer
+        # header. Don't let httpx's cookie jar silently authenticate unrelated
+        # requests; cookie-session tests can explicitly restore response.cookies.
+        self.client.cookies.delete("cc_access_token")
+        return response
 
     def access_token(self, phone=TEST_PHONE, password=STRONG_PASSWORD) -> str:
         response = self.login(phone, password)

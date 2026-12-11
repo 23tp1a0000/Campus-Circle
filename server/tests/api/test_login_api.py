@@ -48,6 +48,7 @@ def test_cookie_session_requires_csrf_and_can_logout(registered):
     login = registered.login()
     token = login.cookies.get("cc_access_token")
     assert token and "access_token" not in login.json()
+    registered.client.cookies.set("cc_access_token", token, path=settings.API_V1_PREFIX)
 
     # The HttpOnly cookie restores authentication, but state changes require the
     # independently-issued double-submit token.
